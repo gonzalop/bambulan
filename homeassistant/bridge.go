@@ -350,8 +350,9 @@ func (b *Bridge) publishAMSDiscovery(ctx context.Context, status *bambulan.Print
 				b.entitiesOk[trayID+"_filament"] = true
 			}
 
-			// Only discover 'remain' if the printer supports it AND it reports a valid value (>=0)
-			if caps.HasAMSCapacityReporting && tray.Remain >= 0 {
+			// Discover 'remain' for printers that support AMS capacity reporting;
+			// value_json.get(...) resolves to unknown when a slot has no RFID estimate.
+			if caps.HasAMSCapacityReporting {
 				if !b.entitiesOk[trayID+"_remain"] {
 					configs = append(configs, getFactory().Sensor(trayID+"_remain", fmt.Sprintf("AMS %d Slot %d Remaining", i, j+1), "%", "", "measurement", "mdi:gauge", ""))
 					b.entitiesOk[trayID+"_remain"] = true
