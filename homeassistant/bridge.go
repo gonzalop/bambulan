@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,14 +31,15 @@ type Bridge struct {
 	host   string
 	serial string
 
-	// mu guards model, haModel, displayName, files and lastLight, which are
-	// shared between the event loop, file sync goroutines and MQTT callbacks.
-	mu          sync.Mutex
-	model       string
-	haModel     string
-	displayName string
-	files       []string
-	lastLight   string
+	// mu guards model, haModel, displayName, files, selectedFile and lastLight,
+	// which are shared between the event loop, file sync goroutines and MQTT callbacks.
+	mu           sync.Mutex
+	model        string
+	haModel      string
+	displayName  string
+	files        []string
+	selectedFile string
+	lastLight    string
 
 	discoveryOk   atomic.Bool
 	cameraEnabled atomic.Bool
@@ -480,6 +483,9 @@ func (b *Bridge) handlePrintFileCommand(msg mq.Message) {
 	if file == "None" || file == "" {
 		return
 	}
+	b.mu.Lock()
+	b.selectedFile = file
+	b.mu.Unlock()
 	slog.Debug("HA Command received: Print File", "file", file)
 	opts := bambulan.PrintOptions{
 		BedType:     "textured_plate",
@@ -732,6 +738,7 @@ func (b *Bridge) publishState(ctx context.Context, status *bambulan.PrinterStatu
 	state := map[string]any{
 		"print_stage":               status.PrintStageName(),
 		"subtask_name":              subtask,
+		"print_file":                b.currentPrintFile(status),
 		"progress":                  status.McPercent,
 		"print_progress":            status.McPercent,
 		"remaining_time":            status.McRemainingTime,
@@ -887,6 +894,38 @@ func (b *Bridge) Close() {
 	if b.ha != nil {
 		_ = b.ha.Disconnect(context.Background())
 	}
+}
+
+// currentPrintFile returns the matching option from the SD card file list for
+// the print_file select entity, or nil when idle or printing a non-SD file.
+func (b *Bridge) currentPrintFile(status *bambulan.PrinterStatus) any {
+	b.mu.Lock()
+	files := b.files
+	selected := b.selectedFile
+	b.mu.Unlock()
+
+	candidates := make([]string, 0, 5)
+	if status != nil {
+		if status.GcodeFile != "" {
+			candidates = append(candidates, status.GcodeFile, path.Base(status.GcodeFile))
+		}
+		if status.SubtaskName != "" {
+			candidates = append(candidates, status.SubtaskName, status.SubtaskName+".3mf")
+		}
+	}
+	if selected != "" {
+		candidates = append(candidates, selected)
+	}
+
+	for _, c := range candidates {
+		if c == "" || c == "None" {
+			continue
+		}
+		if slices.Contains(files, c) {
+			return c
+		}
+	}
+	return nil
 }
 
 // addChamberState adds the chamber temperature entries the printer supports.

@@ -121,7 +121,7 @@ func (f *DiscoveryFactory) entity(id, name, icon, cat string) *DiscoveryConfig {
 // Sensor creates a Home Assistant sensor discovery configuration.
 func (f *DiscoveryFactory) Sensor(entityID, name, unit, devClass, statClass, icon, category string) *DiscoveryConfig {
 	cfg := f.entity(entityID, name, icon, category)
-	cfg.StateTopic, cfg.ValueTemplate = "~/state", fmt.Sprintf("{{ value_json.%s }}", entityID)
+	cfg.StateTopic, cfg.ValueTemplate = "~/state", fmt.Sprintf("{{ value_json.get('%s') }}", entityID)
 	cfg.UnitOfMeasurement, cfg.DeviceClass, cfg.StateClass = unit, devClass, statClass
 	return cfg
 }
@@ -153,14 +153,14 @@ func (f *DiscoveryFactory) Button(entityID, name, icon, category string) *Discov
 // Select creates a Home Assistant select discovery configuration.
 func (f *DiscoveryFactory) Select(entityID, name, icon, category string, options []string) *DiscoveryConfig {
 	cfg := f.entity(entityID, name, icon, category)
-	cfg.StateTopic, cfg.ValueTemplate, cfg.CommandTopic, cfg.Options = "~/state", fmt.Sprintf("{{ value_json.%s }}", entityID), fmt.Sprintf("~/%s/set", entityID), options
+	cfg.StateTopic, cfg.ValueTemplate, cfg.CommandTopic, cfg.Options = "~/state", fmt.Sprintf("{{ value_json.get('%s') }}", entityID), fmt.Sprintf("~/%s/set", entityID), options
 	return cfg
 }
 
 // Number creates a Home Assistant number discovery configuration.
 func (f *DiscoveryFactory) Number(entityID, name, unit, devClass, icon, category string, minVal, maxVal, step float64) *DiscoveryConfig {
 	cfg := f.entity(entityID, name, icon, category)
-	cfg.StateTopic, cfg.ValueTemplate, cfg.CommandTopic = "~/state", fmt.Sprintf("{{ value_json.%s }}", entityID), fmt.Sprintf("~/%s/set", entityID)
+	cfg.StateTopic, cfg.ValueTemplate, cfg.CommandTopic = "~/state", fmt.Sprintf("{{ value_json.get('%s') }}", entityID), fmt.Sprintf("~/%s/set", entityID)
 	cfg.UnitOfMeasurement, cfg.DeviceClass, cfg.Min, cfg.Max, cfg.Step = unit, devClass, &minVal, &maxVal, &step
 	return cfg
 }

@@ -117,3 +117,46 @@ func TestNewBridgeRequiresSerial(t *testing.T) {
 		t.Fatalf("NewBridge with empty serial = %v, want 'serial is required'", err)
 	}
 }
+
+func TestDiscoveryValueTemplates(t *testing.T) {
+	f := NewDiscoveryFactory("homeassistant", "01S00A12345678", "P1S", "Bambu Lab P1S 5678")
+
+	if got := f.Sensor("nozzle_temp", "Nozzle Temp", "°C", "temperature", "measurement", "", "").ValueTemplate; got != "{{ value_json.get('nozzle_temp') }}" {
+		t.Errorf("Sensor ValueTemplate = %q, want {{ value_json.get('nozzle_temp') }}", got)
+	}
+	if got := f.Select("print_file", "Print File", "", "", []string{"None"}).ValueTemplate; got != "{{ value_json.get('print_file') }}" {
+		t.Errorf("Select ValueTemplate = %q, want {{ value_json.get('print_file') }}", got)
+	}
+	if got := f.Number("target_bed_temp", "Target Bed Temp", "°C", "temperature", "", "", 0, 100, 1).ValueTemplate; got != "{{ value_json.get('target_bed_temp') }}" {
+		t.Errorf("Number ValueTemplate = %q, want {{ value_json.get('target_bed_temp') }}", got)
+	}
+}
+
+func TestCurrentPrintFile(t *testing.T) {
+	files := []string{"benchy.3mf", "dir/cube.3mf", "widget.3mf"}
+	tests := []struct {
+		name     string
+		files    []string
+		selected string
+		status   *bambulan.PrinterStatus
+		want     any
+	}{
+		{"gcode exact", files, "", &bambulan.PrinterStatus{GcodeFile: "dir/cube.3mf"}, "dir/cube.3mf"},
+		{"gcode basename", files, "", &bambulan.PrinterStatus{GcodeFile: "/data/benchy.3mf"}, "benchy.3mf"},
+		{"subtask exact", files, "", &bambulan.PrinterStatus{SubtaskName: "widget.3mf"}, "widget.3mf"},
+		{"subtask plus 3mf", files, "", &bambulan.PrinterStatus{SubtaskName: "widget"}, "widget.3mf"},
+		{"selected fallback", files, "benchy.3mf", &bambulan.PrinterStatus{}, "benchy.3mf"},
+		{"idle no match", files, "", &bambulan.PrinterStatus{}, nil},
+		{"non-SD file", files, "", &bambulan.PrinterStatus{GcodeFile: "/cache/cloud.3mf", SubtaskName: "cloud"}, nil},
+		{"selected removed from files", files, "gone.3mf", &bambulan.PrinterStatus{}, nil},
+		{"placeholder None ignored", []string{"None"}, "", &bambulan.PrinterStatus{SubtaskName: "None"}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			b := &Bridge{files: tt.files, selectedFile: tt.selected}
+			if got := b.currentPrintFile(tt.status); got != tt.want {
+				t.Errorf("currentPrintFile() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
