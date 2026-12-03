@@ -85,11 +85,11 @@ A [Modern Dashboard Template](homeassistant/dashboard.yaml) is available to get 
     bambulan ha --bind :9000
     ```
 2.  **Automatic Discovery**: Home Assistant will automatically detect your printer as a new device with sensors for temperatures, progress, print stage, and a switch for the chamber light.
-3.  **Generate & Import Dashboard**: Import [homeassistant/dashboard.yaml](homeassistant/dashboard.yaml) into your Home Assistant Raw Dashboard Editor. Replace `<MODEL>` with your printer model in lowercase (e.g. `x1c`) and `<LAST_4_SERIAL>` with the last 4 digits of your serial number (e.g. `5678`).
+3.  **Generate & Import Dashboard**: Import [homeassistant/dashboard.yaml](homeassistant/dashboard.yaml) into your Home Assistant Raw Dashboard Editor. Replace `<MODEL>` with your printer model in lowercase (e.g. `x1c`), `<LAST_4_SERIAL>` with the last 4 digits of your serial number (e.g. `5678`), `<MAX_NOZZLE_TEMP>` with your printer's max nozzle temperature (e.g. `300`), and `<MAX_BED_TEMP>` with your printer's max bed temperature (e.g. `110`).
 
     You can generate your custom dashboard YAML file directly from the command line:
     ```bash
-    sed -e 's/<MODEL>/x1c/g' -e 's/<LAST_4_SERIAL>/5678/g' homeassistant/dashboard.yaml > dashboard_x1c_5678.yaml
+    sed -e 's/<MODEL>/x1c/g' -e 's/<LAST_4_SERIAL>/5678/g' -e 's/<MAX_NOZZLE_TEMP>/300/g' -e 's/<MAX_BED_TEMP>/110/g' homeassistant/dashboard.yaml > dashboard_x1c_5678.yaml
     ```
 
 #### Operating Modes & Environment Variable Behavior

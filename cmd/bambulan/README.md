@@ -66,9 +66,9 @@ Start a standalone MQTT bridge for Home Assistant discovery and monitoring.
 - **Standalone CLI Mode (`ha`)**: Connects directly to the printer using `BAMBULAN_HOST`, `BAMBULAN_CODE`, and `BAMBULAN_SERIAL` (or CLI flags) and streams telemetry to Home Assistant via MQTT on startup.
 
 **Dashboard Customization:**
-To generate a customized Home Assistant dashboard YAML for your printer, substitute `<MODEL>` (e.g. `x1c`) and `<LAST_4_SERIAL>` (e.g. `5678`):
+To generate a customized Home Assistant dashboard YAML for your printer, substitute `<MODEL>` (e.g. `x1c`), `<LAST_4_SERIAL>` (e.g. `5678`), `<MAX_NOZZLE_TEMP>` (e.g. `300`), and `<MAX_BED_TEMP>` (e.g. `110`):
 ```bash
-sed -e 's/<MODEL>/x1c/g' -e 's/<LAST_4_SERIAL>/5678/g' homeassistant/dashboard.yaml > dashboard_x1c_5678.yaml
+sed -e 's/<MODEL>/x1c/g' -e 's/<LAST_4_SERIAL>/5678/g' -e 's/<MAX_NOZZLE_TEMP>/300/g' -e 's/<MAX_BED_TEMP>/110/g' homeassistant/dashboard.yaml > dashboard_x1c_5678.yaml
 ```
 
 #### Web Interface

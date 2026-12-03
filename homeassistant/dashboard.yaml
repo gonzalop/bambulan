@@ -125,12 +125,12 @@ views:
                 entity: sensor.bambu_lab_<MODEL>_<LAST_4_SERIAL>_nozzle_temperature
                 name: Nozzle
                 min: 0
-                max: 300
+                max: <MAX_NOZZLE_TEMP>
               - type: gauge
                 entity: sensor.bambu_lab_<MODEL>_<LAST_4_SERIAL>_bed_temperature
                 name: Bed
                 min: 0
-                max: 110
+                max: <MAX_BED_TEMP>
       - cards:
           - type: entities
             entities:
