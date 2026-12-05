@@ -237,6 +237,7 @@ func (s *WebServer) Start() error {
 	http.HandleFunc("/login", s.handleLogin)
 	http.HandleFunc("/logout", s.handleLogout)
 	http.HandleFunc("/style.css", s.handleStyle)
+	http.HandleFunc("/common.js", s.handleCommonJS)
 	http.HandleFunc("/api/b/status", s.handleAPIStatus)
 	http.HandleFunc("/api/b/events", s.handleAPIEvents)
 	http.HandleFunc("/api/b/control", s.handleAPIControl)

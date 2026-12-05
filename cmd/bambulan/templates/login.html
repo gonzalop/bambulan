@@ -1,54 +1,59 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
+    <meta charset="utf-8">
     <title>BambuLAN Login</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <link rel="stylesheet" href="/style.css">
+    <meta name="color-scheme" content="light dark">
     <script>
-        (function() {
-            const savedTheme = localStorage.getItem('bambulan_theme') || 'light';
-            document.documentElement.setAttribute('data-theme', savedTheme);
-        })();
+        try {
+            const s = localStorage.getItem('bambulan_theme');
+            if (s === 'light' || s === 'dark') {
+                document.querySelector('meta[name="color-scheme"]').content = s;
+            }
+        } catch (e) {}
     </script>
+    <link rel="stylesheet" href="/style.css">
 </head>
 
 <body
     style="display: flex; justify-content: center; align-items: center; min-height: 100vh; background-color: var(--bg-color);">
 
-    <div class="card form-box" style="margin: 0; width: 100%; max-width: 400px;">
+    <main class="card form-box" style="margin: 0; width: 100%; max-width: 400px;">
         <h1 style="text-align: center; margin-bottom: 25px; color: var(--primary-color);">BambuLAN</h1>
 
         {{if .Error}}
-        <div
-            style="background-color: #f8d7da; color: #721c24; padding: 10px; border-radius: 6px; margin-bottom: 20px; text-align: center;">
+        <div role="alert" class="alert-banner"
+            style="padding: 10px 14px; border-radius: 6px; margin-bottom: 20px; text-align: center;">
             {{.Error}}
         </div>
         {{end}}
 
         <form method="POST">
             <div class="control-group">
-                <label>Printer IP / Hostname</label>
-                <input type="text" name="host" value="{{.Host}}" required placeholder="e.g. 192.168.1.50">
+                <label for="host">Printer IP / Hostname</label>
+                <input type="text" id="host" name="host" value="{{.Host}}" required placeholder="e.g. 192.168.1.50"
+                    autocomplete="url" spellcheck="false" autocapitalize="off" enterkeyhint="next">
             </div>
 
             <div class="control-group">
-                <label>Access Code</label>
-                <input type="password" name="code" value="{{.Code}}" required placeholder="Found in Printer Settings">
+                <label for="code">Access Code</label>
+                <input type="password" id="code" name="code" value="{{.Code}}" required
+                    placeholder="Found in Printer Settings" autocomplete="current-password" spellcheck="false"
+                    enterkeyhint="next">
             </div>
 
             <div class="control-group">
-                <label>Serial Number</label>
-                <input type="text" name="serial" value="{{.Serial}}" required placeholder="Printer Serial">
+                <label for="serial">Serial Number</label>
+                <input type="text" id="serial" name="serial" value="{{.Serial}}" required placeholder="Printer Serial"
+                    autocomplete="username" spellcheck="false" autocapitalize="off" enterkeyhint="done">
             </div>
 
             <button type="submit" class="btn btn-primary"
                 style="width: 100%; padding: 12px; font-size: 1.1em;">Connect</button>
         </form>
-
-        <div style="text-align: center; margin-top: 20px; font-size: 0.9em; color: var(--text-light);">
-        </div>
-    </div>
+    </main>
 
 </body>
 

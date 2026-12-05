@@ -1,47 +1,36 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
+    <meta charset="utf-8">
     <title>BambuLAN Dashboard</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{.CSRFToken}}">
-    <link rel="stylesheet" href="/style.css">
+    <meta name="color-scheme" content="light dark">
     <script>
-        (function() {
-            const savedTheme = localStorage.getItem('bambulan_theme') || 'light';
-            document.documentElement.setAttribute('data-theme', savedTheme);
-        })();
+        try {
+            const s = localStorage.getItem('bambulan_theme');
+            if (s === 'light' || s === 'dark') {
+                document.querySelector('meta[name="color-scheme"]').content = s;
+            }
+        } catch (e) {}
     </script>
+    <link rel="stylesheet" href="/style.css">
 </head>
 
 <body>
     <!-- Connection Loading Overlay -->
     <div id="loadingOverlay"
         style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-color); z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: opacity 0.5s;">
-        <div style="font-size: 3em; margin-bottom: 20px;">🖨️</div>
+        <div style="font-size: 3em; margin-bottom: 20px;" aria-hidden="true">🖨️</div>
         <h2 style="margin-bottom: 10px; color: var(--text-color);">Connecting to Printer...</h2>
-        <div style="color: var(--text-light); font-size: 1.1em;" id="loadingStatus">Waiting for device info...</div>
-        <div
-            style="margin-top: 20px; width: 200px; height: 4px; background: var(--progress-bg); border-radius: 2px; overflow: hidden;">
-            <div
-                style="width: 50%; height: 100%; background: var(--accent-color); animation: indeterminate 1.5s infinite linear; border-radius: 2px;">
-            </div>
-        </div>
+        <div style="color: var(--text-light); font-size: 1.1em;" id="loadingStatus" role="status">Waiting for device info...</div>
+        <progress aria-label="Connecting to printer"
+            style="margin-top: 20px; width: 200px; height: 4px; --progress-bar-fill: var(--accent-color);"></progress>
         <div style="margin-top: 20px; font-size: 0.9em; color: var(--text-muted);">
             Stuck here? <a href="/logout" style="color: var(--accent-color); text-decoration: none;">Log out</a> to reset connection
             settings.
         </div>
-        <style>
-            @keyframes indeterminate {
-                0% {
-                    transform: translateX(-100%);
-                }
-
-                100% {
-                    transform: translateX(200%);
-                }
-            }
-        </style>
     </div>
 
     <div class="container">
@@ -49,31 +38,33 @@
             <div style="display: flex; align-items: center; gap: 15px;">
                 <h1 style="margin: 0;">BambuLAN Dashboard <span
                         style="font-weight: 400; font-size: 0.8em; color: var(--text-light);">{{.Host}}</span></h1>
-                <div id="connStatus" class="conn-badge conn-connecting">
-                    <div class="conn-dot"></div>
+                <div id="connStatus" class="conn-badge conn-connecting" role="status" aria-live="polite">
+                    <div class="conn-dot" aria-hidden="true"></div>
                     <span id="connText">Connecting</span>
                 </div>
             </div>
 
-            <div style="display: flex; gap: 15px; align-items: center;">
-                <button onclick="toggleTheme()" class="theme-toggle" id="btnThemeToggle" title="Toggle Dark Mode">
+            <nav aria-label="Primary" style="display: flex; gap: 15px; align-items: center;">
+                <button type="button" onclick="toggleTheme()" class="theme-toggle" id="btnThemeToggle"
+                    title="Toggle Dark Mode" aria-label="Toggle color theme">
                     🌙
                 </button>
                 <a href="/files" class="btn btn-info">Manage Files</a>
                 <a href="/logout" class="btn">Logout</a>
-            </div>
+            </nav>
         </header>
 
-        <div id="hmsAlert" class="card hms-alert"
-            style="display: none; background: #fff5f5; border-left: 5px solid #e53e3e; margin-bottom: 20px; color: #2d3748;">
+        <main>
+        <div id="hmsAlert" role="alert" class="card hms-alert alert-banner"
+            style="display: none; margin-bottom: 20px;">
             <div style="display: flex; align-items: flex-start; gap: 15px;">
-                <span style="font-size: 1.5em;">⚠️</span>
+                <span style="font-size: 1.5em;" aria-hidden="true">⚠️</span>
                 <div style="flex: 1;">
-                    <h4 style="margin: 0 0 5px 0; color: #c53030;">Printer Error</h4>
+                    <h2 style="margin: 0 0 5px 0; font-size: 1.05rem;">Printer Error</h2>
                     <div id="hmsMessage" style="font-weight: 500;"></div>
                     <div id="hmsWiki" style="margin-top: 10px; font-size: 0.9em;">
-                        <a id="hmsWikiLink" href="#" target="_blank"
-                            style="color: #c53030; text-decoration: underline; font-weight: bold;">Troubleshooting Guide</a>
+                        <a id="hmsWikiLink" href="#" target="_blank" rel="noopener noreferrer"
+                            style="text-decoration: underline; font-weight: bold;">Troubleshooting Guide</a>
                     </div>
                 </div>
             </div>
@@ -114,11 +105,7 @@
                             <span id="progress">--</span>%
                         </span>
                     </div>
-                    <div style="background: var(--progress-bg); border-radius: 4px; height: 10px; width: 100%; overflow: hidden;">
-                        <div id="progress_bar"
-                            style="background: var(--primary-color); height: 100%; width: 0%; transition: width 0.5s;">
-                        </div>
-                    </div>
+                    <progress id="progress_bar" max="100" value="0" aria-label="Print progress"></progress>
                     <div
                         style="display: flex; justify-content: space-between; font-size: 0.9em; color: var(--text-light); margin-top: 5px;">
                         <span>Layer: <span id="layer_num">--</span> / <span id="total_layer">--</span></span>
@@ -140,9 +127,9 @@
                 <div class="card" id="cardFilament" style="display: none;">
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                        <h3 style="margin: 0;">🧵 Filament</h3>
-                        <button onclick="showFilamentControl()"
-                            style="background: none; border: none; padding: 0; cursor: pointer; color: var(--text-light);">⚙️</button>
+                        <h2 style="margin: 0; font-size: 1.17rem;">🧵 Filament</h2>
+                        <button type="button" onclick="showFilamentControl()" class="icon-btn"
+                            aria-label="Manage filament">⚙️</button>
                     </div>
                     <div id="amsContainer"></div>
                 </div>
@@ -154,11 +141,11 @@
                 <div class="card">
                     <div
                         style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                        <h3 style="margin: 0;">Temperatures</h3>
-                        <div style="display: flex; background: #e9ecef; border-radius: 4px; padding: 2px;">
-                            <button onclick="setTempUnit('C')" id="btnUnitC"
+                        <h2 style="margin: 0; font-size: 1.17rem;">Temperatures</h2>
+                        <div style="display: flex; background: var(--progress-bg); border-radius: 4px; padding: 2px;">
+                            <button type="button" onclick="setTempUnit('C')" id="btnUnitC"
                                 style="border: none; background: transparent; padding: 2px 8px; font-size: 0.8em; cursor: pointer; border-radius: 3px;">°C</button>
-                            <button onclick="setTempUnit('F')" id="btnUnitF"
+                            <button type="button" onclick="setTempUnit('F')" id="btnUnitF"
                                 style="border: none; background: transparent; padding: 2px 8px; font-size: 0.8em; cursor: pointer; border-radius: 3px;">°F</button>
                         </div>
                     </div>
@@ -166,8 +153,8 @@
                         <div class="metric-item" id="default_nozzle_row">
                             <div style="display: flex; justify-content: space-between; align-items: top;">
                                 <span class="metric-label">🌡️ Nozzle</span>
-                                <button onclick="showTempControl('nozzle')"
-                                    style="background: none; border: none; padding: 0; cursor: pointer; color: var(--text-light);">⚙️</button>
+                                <button type="button" onclick="showTempControl('nozzle')" class="icon-btn"
+                                    aria-label="Set nozzle temperature">⚙️</button>
                             </div>
                             <div class="metric-value"><span id="nozzle">--</span> <span
                                     style="font-size: 0.7em; color: var(--text-muted);">/ <span id="nozzle_target">--</span> <span
@@ -177,8 +164,8 @@
                         <div class="metric-item">
                             <div style="display: flex; justify-content: space-between; align-items: top;">
                                 <span class="metric-label">🌡️ Bed</span>
-                                <button onclick="showTempControl('bed')"
-                                    style="background: none; border: none; padding: 0; cursor: pointer; color: var(--text-light);">⚙️</button>
+                                <button type="button" onclick="showTempControl('bed')" class="icon-btn"
+                                    aria-label="Set bed temperature">⚙️</button>
                             </div>
                             <div class="metric-value"><span id="bed">--</span> <span
                                     style="font-size: 0.7em; color: var(--text-muted);">/ <span id="bed_target">--</span> <span
@@ -187,8 +174,8 @@
                         <div class="metric-item" id="chamber_row">
                             <div style="display: flex; justify-content: space-between; align-items: top;">
                                 <span class="metric-label">🌡️ Chamber</span>
-                                <button id="btnChamberControl" onclick="showTempControl('chamber')"
-                                    style="display: none; background: none; border: none; padding: 0; cursor: pointer; color: var(--text-light);">⚙️</button>
+                                <button type="button" id="btnChamberControl" onclick="showTempControl('chamber')"
+                                    class="icon-btn" style="display: none;" aria-label="Set chamber temperature">⚙️</button>
                             </div>
                             <div class="metric-value">
                                 <span id="chamber">--</span>
@@ -203,29 +190,29 @@
 
 
                 <div class="card">
-                    <h3>Fans</h3>
+                    <h2 style="font-size: 1.17rem;">Fans</h2>
                     <div class="metrics-grid">
                         <div class="metric-item">
                             <div style="display: flex; justify-content: space-between; align-items: top;">
                                 <span class="metric-label">💨 Part Fan</span>
-                                <button onclick="showFanControl('part')"
-                                    style="background: none; border: none; padding: 0; cursor: pointer; color: var(--text-light);">⚙️</button>
+                                <button type="button" onclick="showFanControl('part')" class="icon-btn"
+                                    aria-label="Set part fan speed">⚙️</button>
                             </div>
                             <div class="metric-value"><span id="fan_part">--</span>%</div>
                         </div>
                         <div class="metric-item" id="fan_aux_row" style="display: none;">
                             <div style="display: flex; justify-content: space-between; align-items: top;">
                                 <span class="metric-label">💨 Aux Fan</span>
-                                <button onclick="showFanControl('aux')"
-                                    style="background: none; border: none; padding: 0; cursor: pointer; color: var(--text-light);">⚙️</button>
+                                <button type="button" onclick="showFanControl('aux')" class="icon-btn"
+                                    aria-label="Set aux fan speed">⚙️</button>
                             </div>
                             <div class="metric-value"><span id="fan_aux">--</span>%</div>
                         </div>
                         <div class="metric-item" id="fan_chamber_row" style="display: none;">
                             <div style="display: flex; justify-content: space-between; align-items: top;">
                                 <span class="metric-label">💨 Chamber</span>
-                                <button onclick="showFanControl('chamber')"
-                                    style="background: none; border: none; padding: 0; cursor: pointer; color: var(--text-light);">⚙️</button>
+                                <button type="button" onclick="showFanControl('chamber')" class="icon-btn"
+                                    aria-label="Set chamber fan speed">⚙️</button>
                             </div>
                             <div class="metric-value"><span id="fan_chamber">--</span>%</div>
                         </div>
@@ -233,14 +220,14 @@
                 </div>
 
                 <div class="card">
-                    <h3>Controls</h3>
+                    <h2 style="font-size: 1.17rem;">Controls</h2>
 
                     <div class="control-group">
                         <label>Chamber Light: <span id="light_state"
                                 style="font-weight: normal; margin-left: 5px;">--</span></label>
                         <div class="button-group">
-                            <button id="btnLightOn" onclick="control('light_on')" class="btn">💡 On</button>
-                            <button id="btnLightOff" onclick="control('light_off')" class="btn">🌑 Off</button>
+                            <button type="button" id="btnLightOn" onclick="control('light_on')" class="btn">💡 On</button>
+                            <button type="button" id="btnLightOff" onclick="control('light_off')" class="btn">🌑 Off</button>
                         </div>
                     </div>
 
@@ -248,16 +235,16 @@
                         <label>Speed Profile: <span id="speed_lvl"
                                 style="font-weight: normal; margin-left: 5px;">--</span></label>
                         <div class="button-group" style="display: grid; grid-template-columns: 1fr 1fr;">
-                            <button id="btnSpeed1" onclick="control('speed_silent')" class="btn">🔇 Silent</button>
-                            <button id="btnSpeed2" onclick="control('speed_std')" class="btn">▶️ Standard</button>
-                            <button id="btnSpeed3" onclick="control('speed_sport')" class="btn">🏎️ Sport</button>
-                            <button id="btnSpeed4" onclick="control('speed_ludi')" class="btn">🚀 Ludicrous</button>
+                            <button type="button" id="btnSpeed1" onclick="control('speed_silent')" class="btn">🔇 Silent</button>
+                            <button type="button" id="btnSpeed2" onclick="control('speed_std')" class="btn">▶️ Standard</button>
+                            <button type="button" id="btnSpeed3" onclick="control('speed_sport')" class="btn">🏎️ Sport</button>
+                            <button type="button" id="btnSpeed4" onclick="control('speed_ludi')" class="btn">🚀 Ludicrous</button>
                         </div>
                     </div>
                 </div>
 
                 <div class="card" id="cardMetadata" style="display: none;">
-                    <h3 style="margin-bottom: 10px;">Print Info</h3>
+                    <h2 style="margin-bottom: 10px; font-size: 1.17rem;">Print Info</h2>
                     <!-- Download Progress Indicator -->
                     <div id="metadataDownloadProgress"
                         style="display: none; margin-bottom: 15px; padding: 10px; background: var(--metric-bg); border-radius: 5px;">
@@ -266,8 +253,8 @@
                         </div>
                     </div>
                     <div id="metadataContent" style="display: flex; gap: 15px;">
-                        <img id="printThumbnail" src=""
-                            style="width: 100px; height: 100px; object-fit: contain; border-radius: 5px; background: #eee;">
+                        <img id="printThumbnail" src="" alt="Print plate thumbnail"
+                            style="width: 100px; height: 100px; object-fit: contain; border-radius: 5px; background: var(--metric-bg);">
                         <div style="flex: 1;">
                             <div id="metadataPlates" style="font-weight: bold; margin-bottom: 5px;"></div>
                             <div id="metadataFilaments"
@@ -278,197 +265,160 @@
                 </div>
             </div>
         </div>
+        </main>
     </div>
 
     <!-- Temp Control Modal -->
-    <div id="tempModal" class="modal-overlay">
-        <div class="modal-content">
-            <h3 id="tempModalTitle">Set Temperature</h3>
-            <input type="hidden" id="tempTargetInput">
-            <input type="hidden" id="tempIndexInput">
-            <div style="margin: 20px 0;">
-                <label style="font-weight: bold; display: block; margin-bottom: 10px;">Target: <span
-                        id="tempValueDisplay">--</span></label>
-                <!-- Using range max 300 for nozzle covers bed too (max 120, validated backend) -->
-                <input type="range" id="tempRange" min="0" max="300" value="0" style="width: 100%; margin: 10px 0;"
-                    oninput="document.getElementById('tempValueDisplay').innerText = this.value + '°C'">
-                <input type="number" id="tempNumber" min="0" max="300" value="0"
-                    style="width: 100%; padding: 8px; margin-top: 5px;" oninput="syncTempInputs(this.value)">
-            </div>
-            <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;" id="preheatButtons">
-                <!-- Buttons injected by JS based on target -->
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button onclick="document.getElementById('tempModal').style.display='none'" class="btn">Cancel</button>
-                <button onclick="submitTempControl()" class="btn btn-primary">Set Temp</button>
-            </div>
+    <dialog id="tempModal" closedby="any" aria-labelledby="tempModalTitle">
+        <h1 id="tempModalTitle">Set Temperature</h1>
+        <input type="hidden" id="tempTargetInput">
+        <input type="hidden" id="tempIndexInput">
+        <div style="margin: 20px 0;">
+            <label for="tempNumber" style="font-weight: bold; display: block; margin-bottom: 10px;">Target: <span
+                    id="tempValueDisplay">--</span></label>
+            <!-- Using range max 300 for nozzle covers bed too (max 120, validated backend) -->
+            <input type="range" id="tempRange" min="0" max="300" value="0" aria-label="Target temperature slider"
+                style="width: 100%; margin: 10px 0;" oninput="syncTempInputs(this.value)">
+            <input type="number" id="tempNumber" min="0" max="300" value="0"
+                style="width: 100%; padding: 8px; margin-top: 5px;" oninput="syncTempInputs(this.value)">
         </div>
-    </div>
+        <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap;" id="preheatButtons">
+            <!-- Buttons injected by JS based on target -->
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" onclick="closeDialog(document.getElementById('tempModal'))" class="btn">Cancel</button>
+            <button type="button" onclick="submitTempControl()" class="btn btn-primary">Set Temp</button>
+        </div>
+    </dialog>
 
     <!-- Fan Control Modal -->
-    <div id="fanModal" class="modal-overlay">
-        <div class="modal-content">
-            <h3 id="fanModalTitle">Set Fan Speed</h3>
-            <input type="hidden" id="fanNameInput">
-            <div style="margin: 20px 0;">
-                <label style="font-weight: bold; display: block; margin-bottom: 10px;">Target Speed: <span
-                        id="fanSpeedValue">50</span>%</label>
-                <input type="range" id="fanSpeedRange" min="0" max="100" value="50" style="width: 100%; margin: 10px 0;"
-                    oninput="document.getElementById('fanSpeedValue').innerText = this.value">
-            </div>
-            <div style="display: flex; gap: 10px; margin-bottom: 20px;">
-                <button onclick="setFanModalSpeed(0)" class="btn" style="flex: 1;">Stop (0%)</button>
-                <button onclick="setFanModalSpeed(100)" class="btn" style="flex: 1;">Full (100%)</button>
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button onclick="document.getElementById('fanModal').style.display='none'" class="btn">Cancel</button>
-                <button onclick="submitFanControl()" class="btn btn-primary">Set Speed</button>
-            </div>
+    <dialog id="fanModal" closedby="any" aria-labelledby="fanModalTitle">
+        <h1 id="fanModalTitle">Set Fan Speed</h1>
+        <input type="hidden" id="fanNameInput">
+        <div style="margin: 20px 0;">
+            <label for="fanSpeedRange" style="font-weight: bold; display: block; margin-bottom: 10px;">Target Speed: <span
+                    id="fanSpeedValue">50</span>%</label>
+            <input type="range" id="fanSpeedRange" min="0" max="100" value="50" style="width: 100%; margin: 10px 0;"
+                oninput="document.getElementById('fanSpeedValue').innerText = this.value">
         </div>
-    </div>
+        <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+            <button type="button" onclick="setFanModalSpeed(0)" class="btn" style="flex: 1;">Stop (0%)</button>
+            <button type="button" onclick="setFanModalSpeed(100)" class="btn" style="flex: 1;">Full (100%)</button>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" onclick="closeDialog(document.getElementById('fanModal'))" class="btn">Cancel</button>
+            <button type="button" onclick="submitFanControl()" class="btn btn-primary">Set Speed</button>
+        </div>
+    </dialog>
 
     <!-- Filament Control Modal -->
-    <div id="filamentModal" class="modal-overlay">
-        <div class="modal-content">
-            <h3>🧵 Filament Control</h3>
-            <div id="filamentModalStatus"
-                style="margin: 15px 0; padding: 10px; background: var(--metric-bg); border-radius: 6px;">
-                <div style="font-size: 0.9em; color: var(--text-light);">Current:</div>
-                <div id="filamentModalCurrent" style="font-weight: 600; margin-top: 5px;">None loaded</div>
-            </div>
-
-            <div style="margin: 20px 0;">
-                <h4 style="margin-bottom: 10px;">Load Filament</h4>
-                <select id="filamentSlotSelect" style="width: 100%; padding: 8px; margin-bottom: 10px;">
-                    <option value="">-- Select Slot --</option>
-                </select>
-                <button id="btnLoadFilament" onclick="loadFilament()" class="btn btn-primary" style="width: 100%;"
-                    disabled>Load Selected Slot</button>
-            </div>
-
-            <div style="margin: 20px 0; padding-top: 20px; border-top: 1px solid var(--border-color);">
-                <h4 style="margin-bottom: 10px;">Unload Filament</h4>
-                <button id="btnUnloadFilament" onclick="unloadFilament()" class="btn btn-danger" style="width: 100%;"
-                    disabled>Unload Current Filament</button>
-            </div>
-
-            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
-                <button onclick="closeFilamentModal()" class="btn">Close</button>
-            </div>
+    <dialog id="filamentModal" closedby="any" aria-labelledby="filamentModalTitle">
+        <h1 id="filamentModalTitle">🧵 Filament Control</h1>
+        <div id="filamentModalStatus"
+            style="margin: 15px 0; padding: 10px; background: var(--metric-bg); border-radius: 6px;">
+            <div style="font-size: 0.9em; color: var(--text-light);">Current:</div>
+            <div id="filamentModalCurrent" style="font-weight: 600; margin-top: 5px;">None loaded</div>
         </div>
-    </div>
+
+        <div style="margin: 20px 0;">
+            <label for="filamentSlotSelect" style="display: block; font-weight: 600; margin-bottom: 10px;">Load Filament</label>
+            <select id="filamentSlotSelect" style="width: 100%; padding: 8px; margin-bottom: 10px;">
+                <option value="">-- Select Slot --</option>
+            </select>
+            <button type="button" id="btnLoadFilament" onclick="loadFilament()" class="btn btn-primary" style="width: 100%;"
+                disabled>Load Selected Slot</button>
+        </div>
+
+        <div style="margin: 20px 0; padding-top: 20px; border-top: 1px solid var(--border-color);">
+            <h2 style="font-size: 1rem; margin-bottom: 10px;">Unload Filament</h2>
+            <button type="button" id="btnUnloadFilament" onclick="unloadFilament()" class="btn btn-danger" style="width: 100%;"
+                disabled>Unload Current Filament</button>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+            <button type="button" onclick="closeFilamentModal()" class="btn">Close</button>
+        </div>
+    </dialog>
 
     <!-- Filament Operation Modal -->
-    <div id="filamentOpModal" class="modal-overlay" style="z-index: 2000; display: none;">
-        <div class="modal-content" style="text-align: center;">
-            <h3 style="margin-bottom: 20px;">⏳ Filament Operation</h3>
-            <div id="filamentOpMessage" style="font-size: 1.1em; margin-bottom: 20px;">
-                Waiting for filament to load...
-            </div>
-            <div style="font-size: 0.9em; color: var(--text-light);">
-                This may take up to a minute. Please wait...
-            </div>
+    <dialog id="filamentOpModal" closedby="none" aria-labelledby="filamentOpTitle" style="text-align: center;">
+        <h1 id="filamentOpTitle" style="margin-bottom: 20px;">⏳ Filament Operation</h1>
+        <div id="filamentOpMessage" role="status" style="font-size: 1.1em; margin-bottom: 20px;">
+            Waiting for filament to load...
         </div>
-    </div>
+        <div style="font-size: 0.9em; color: var(--text-light);">
+            This may take up to a minute. Please wait...
+        </div>
+    </dialog>
 
     <!-- Image Modal -->
-    <div id="imageModal" class="modal-overlay" onclick="closeImageModal()" style="z-index: 3000;">
-        <div
-            style="position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center;">
-            <img id="modalImage" src=""
-                style="max-width: 90%; max-height: 90%; border-radius: 4px; box-shadow: 0 0 20px rgba(0,0,0,0.5); object-fit: contain;">
-            <div style="position: absolute; top: 20px; right: 20px; color: white; font-size: 30px; cursor: pointer;">
-                &times;</div>
+    <dialog id="imageModal" class="dialog-image" closedby="any" aria-label="Print preview image">
+        <img id="modalImage" src="" alt="Print preview">
+        <button type="button" class="dialog-image-close" aria-label="Close image preview"
+            onclick="closeImageModal()">&times;</button>
+    </dialog>
+
+    <!-- Upload Progress Modal -->
+    <dialog id="uploadModal" closedby="none" aria-labelledby="uploadModalTitle" style="text-align: center;">
+        <h1 id="uploadModalTitle" style="margin-bottom: 20px;">Uploading to Printer...</h1>
+        <div style="margin-bottom: 10px; font-weight: bold;" id="uploadFilename">filename.gcode</div>
+        <progress id="uploadProgressBar" max="100" value="0" aria-label="Upload progress"
+            style="height: 20px; margin-bottom: 10px;"></progress>
+        <div style="font-size: 0.9em; color: var(--text-light);">
+            <span id="uploadPercent">0</span>% (<span id="uploadBytes">0/0</span> bytes)
         </div>
-    </div>
+    </dialog>
 
     <!-- Start Print Modal -->
-    <div id="printModal" class="modal-overlay">
-
-
-
-        <!-- Upload Progress Modal -->
-        <div id="uploadModal" class="modal-overlay" style="z-index: 2000;">
-            <div class="modal-content" style="text-align: center;">
-                <h3 style="margin-bottom: 20px;">Uploading to Printer...</h3>
-                <div style="margin-bottom: 10px; font-weight: bold;" id="uploadFilename">filename.gcode</div>
-                <div
-                    style="background: #e9ecef; border-radius: 4px; height: 20px; width: 100%; overflow: hidden; margin-bottom: 10px;">
-                    <div id="uploadProgressBar"
-                        style="background: var(--primary-color); height: 100%; width: 0%; transition: width 0.2s;">
-                    </div>
-                </div>
-                <div style="font-size: 0.9em; color: var(--text-light);">
-                    <span id="uploadPercent">0</span>% (<span id="uploadBytes">0/0</span> bytes)
-                </div>
+    <dialog id="printModal" closedby="any" aria-labelledby="printModalTitle">
+        <h1 id="printModalTitle" style="margin-bottom: 20px;">Start Print</h1>
+        <form id="printForm" onsubmit="startPrint(event)">
+            <div style="margin-bottom: 15px;">
+                <label for="printFileInput" style="display: block; margin-bottom: 5px;">File (G-Code/3MF)</label>
+                <input type="file" id="printFileInput" name="file" required>
             </div>
-        </div>
-        <div class="modal-content">
-            <h3 style="margin-bottom: 20px;">Start Print</h3>
-            <form id="printForm" onsubmit="startPrint(event)">
-                <div style="margin-bottom: 15px;">
-                    <label style="display: block; margin-bottom: 5px;">File (G-Code/3MF)</label>
-                    <input type="file" name="file" required>
-                </div>
 
-                <div style="margin-bottom: 15px;">
-                    <label style="display: block; margin-bottom: 5px;">Bed Type</label>
-                    <select name="bed_type">
-                        <option value="auto">Auto</option>
-                        <option value="textured_plate">Textured Plate</option>
-                        <option value="cool_plate">Cool Plate</option>
-                        <option value="engineering_plate">Engineering Plate</option>
-                        <option value="high_temp_plate">High Temp Plate</option>
-                    </select>
-                </div>
+            <div style="margin-bottom: 15px;">
+                <label for="printBedType" style="display: block; margin-bottom: 5px;">Bed Type</label>
+                <select id="printBedType" name="bed_type">
+                    <option value="auto">Auto</option>
+                    <option value="textured_plate">Textured Plate</option>
+                    <option value="cool_plate">Cool Plate</option>
+                    <option value="engineering_plate">Engineering Plate</option>
+                    <option value="high_temp_plate">High Temp Plate</option>
+                </select>
+            </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
-                    <label id="lblBedLeveling" style="display: none;"><input type="checkbox" name="bed_leveling"
-                            checked> Bed Leveling</label>
-                    <label><input type="checkbox" name="flow_calibration"> Flow Calibration</label>
-                    <label id="lblTimelapse" style="display: none;"><input type="checkbox" name="timelapse">
-                        Timelapse</label>
-                    <label><input type="checkbox" name="use_ams" id="chkUseAMS"> Use AMS</label>
-                    <label><input type="checkbox" name="vibration_calibration" checked> Vibration Calibration</label>
-                    <label><input type="checkbox" name="layer_inspection"> Layer Inspect</label>
-                </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
+                <label id="lblBedLeveling" style="display: none;"><input type="checkbox" name="bed_leveling"
+                        checked> Bed Leveling</label>
+                <label><input type="checkbox" name="flow_calibration"> Flow Calibration</label>
+                <label id="lblTimelapse" style="display: none;"><input type="checkbox" name="timelapse">
+                    Timelapse</label>
+                <label><input type="checkbox" name="use_ams" id="chkUseAMS"> Use AMS</label>
+                <label><input type="checkbox" name="vibration_calibration" checked> Vibration Calibration</label>
+                <label><input type="checkbox" name="layer_inspection"> Layer Inspect</label>
+            </div>
 
-                <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                    <button type="button" onclick="closeStartPrint()" class="btn">Cancel</button>
-                    <button id="startBtn" type="submit" class="btn btn-primary">Start Print</button>
-                </div>
-            </form>
-        </div>
-    </div>
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="closeStartPrint()" class="btn">Cancel</button>
+                <button id="startBtn" type="submit" class="btn btn-primary">Start Print</button>
+            </div>
+        </form>
+    </dialog>
 
+    <script src="/common.js"></script>
     <script>
         let tempUnit = localStorage.getItem("bambulan_temp_unit") || "C";
         let latestStatus = null;
-
-        function escapeHTML(str) {
-            if (!str) return "";
-            return String(str)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
-        }
+        let lastMetadataFilamentsKey = null;
+        let renderedNozzleCount = 0;
 
         function setTempUnit(unit) {
             tempUnit = unit;
             localStorage.setItem("bambulan_temp_unit", unit);
             if (latestStatus) renderStatus(latestStatus); // re-render in the new unit
             else updateStatus();
-        }
-
-        function toggleTheme() {
-            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-            
-            document.documentElement.setAttribute('data-theme', newTheme);
-            localStorage.setItem('bambulan_theme', newTheme);
-            updateThemeIcon();
         }
 
         function setConnectionStatus(state) {
@@ -489,16 +439,6 @@
                 text.innerText = 'Disconnected';
             }
         }
-
-        function updateThemeIcon() {
-            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-            const btn = document.getElementById('btnThemeToggle');
-            if (btn) {
-                btn.innerHTML = currentTheme === 'light' ? '🌙' : '☀️';
-            }
-        }
-        
-        updateThemeIcon();
 
         // ... helpers ...
 
@@ -560,12 +500,12 @@
                 img.src = "#stopped";
                 img.style.display = 'none';
                 placeholder.style.display = 'flex';
-                btn.innerHTML = "▶️ Start Video";
+                btn.textContent = "▶️ Start Video";
             } else {
                 img.src = "/camera";
                 img.style.display = 'block';
                 placeholder.style.display = 'none';
-                btn.innerHTML = "⏹️ Stop Video";
+                btn.textContent = "⏹️ Stop Video";
             }
         }
         var bedTempLimit = parseInt("{{.Capabilities.MaxBedTemp }}") || 100;
@@ -628,7 +568,7 @@
         }
 
         function showStartPrint() {
-            document.getElementById('printModal').style.display = 'flex';
+            openDialog(document.getElementById('printModal'));
             // Update feature visibility based on current capabilities
             if (latestStatus && latestStatus.capabilities) {
                 updatePrintDialogFeatures(latestStatus.capabilities);
@@ -644,18 +584,18 @@
         }
 
         function closeStartPrint() {
-            document.getElementById('printModal').style.display = 'none';
+            closeDialog(document.getElementById('printModal'));
         }
 
         function showImageModal(src) {
             const m = document.getElementById('imageModal');
             const img = document.getElementById('modalImage');
             img.src = src;
-            m.style.display = 'flex';
+            openDialog(m);
         }
 
         function closeImageModal() {
-            document.getElementById('imageModal').style.display = 'none';
+            closeDialog(document.getElementById('imageModal'));
         }
 
         function startPrint(e) {
@@ -765,9 +705,10 @@
                     const uploadModal = document.getElementById('uploadModal');
                     if (data.upload_status && data.upload_status.uploading) {
                         const u = data.upload_status;
-                        if (uploadModal) uploadModal.style.display = 'flex';
+                        openDialog(uploadModal);
                         safeSetText('uploadFilename', u.filename);
-                        safeSetStyleLocal('uploadProgressBar', 'width', u.percent + "%");
+                        const uploadBar = document.getElementById('uploadProgressBar');
+                        if (uploadBar) uploadBar.value = u.percent;
                         safeSetText('uploadPercent', u.percent.toFixed(1));
 
                         const toMB = (b) => (b / 1024 / 1024).toFixed(2) + " MB";
@@ -778,7 +719,7 @@
                             safeSetText('uploadBytes', `${toMB(u.current)}`);
                         }
                     } else {
-                        if (uploadModal) uploadModal.style.display = 'none';
+                        closeDialog(uploadModal);
                     }
 
                     if (data.print) {
@@ -854,21 +795,37 @@
                             // Filaments
                             const filDiv = document.getElementById('metadataFilaments');
                             if (filDiv && m.filaments) {
-                                // Only update if changed? Or simple innerHTML
-                                const html = m.filaments.map(f =>
-                                    `<div style="display:flex; align-items:center; gap:8px; margin-bottom:2px;">
-                                        <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:${escapeHTML(f.color)}; border:1px solid var(--border-color);"></span>
-                                        <span style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHTML(f.type)}</span>
-                                        <span style="font-weight:bold;">${f.used_grams.toFixed(1)}g</span>
-                                      </div>`
-                                ).join("");
-                                if (filDiv.innerHTML !== html) filDiv.innerHTML = html;
+                                const key = JSON.stringify(m.filaments);
+                                if (key !== lastMetadataFilamentsKey) {
+                                    lastMetadataFilamentsKey = key;
+                                    const rows = m.filaments.map(f => {
+                                        const row = document.createElement('div');
+                                        row.style.cssText = 'display:flex; align-items:center; gap:8px; margin-bottom:2px;';
+
+                                        const swatch = document.createElement('span');
+                                        swatch.style.cssText = 'display:inline-block; width:12px; height:12px; border-radius:50%; border:1px solid var(--border-color);';
+                                        swatch.style.backgroundColor = f.color || 'transparent';
+
+                                        const typeSpan = document.createElement('span');
+                                        typeSpan.style.cssText = 'flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;';
+                                        typeSpan.textContent = f.type || '';
+
+                                        const gramsSpan = document.createElement('span');
+                                        gramsSpan.style.fontWeight = 'bold';
+                                        gramsSpan.textContent = `${f.used_grams.toFixed(1)}g`;
+
+                                        row.append(swatch, typeSpan, gramsSpan);
+                                        return row;
+                                    });
+                                    filDiv.replaceChildren(...rows);
+                                }
                             }
                         }
 
                         const percent = isActive ? (p.mc_percent || 0) : 0;
                         safeSetText('progress', isActive ? percent : "--");
-                        safeSetStyleLocal('progress_bar', 'width', percent + "%");
+                        const progressBar = document.getElementById('progress_bar');
+                        if (progressBar) progressBar.value = percent;
                         safeSetText('remaining', isActive ? formatRemainingTime(p.mc_remaining_time) : "--");
 
                         // Calculate ETA
@@ -924,37 +881,73 @@
                             if (numExtruders > 1) {
                                 if (defaultRow) defaultRow.style.display = 'none';
                                 if (dynamicContainer) {
-                                    let html = "";
+                                    if (renderedNozzleCount !== numExtruders) {
+                                        const items = [];
+                                        for (let i = 0; i < numExtruders; i++) {
+                                            const card = document.createElement('div');
+                                            card.className = 'metric-item';
+
+                                            const top = document.createElement('div');
+                                            top.style.cssText = 'display: flex; justify-content: space-between; align-items: top;';
+
+                                            const lbl = document.createElement('span');
+                                            lbl.className = 'metric-label';
+                                            lbl.textContent = `🌡️ Nozzle ${i + 1}`;
+
+                                            const btn = document.createElement('button');
+                                            btn.type = 'button';
+                                            btn.className = 'icon-btn';
+                                            btn.setAttribute('aria-label', `Set nozzle ${i + 1} temperature`);
+                                            btn.textContent = '⚙️';
+                                            btn.addEventListener('click', () => showTempControl('nozzle', i));
+
+                                            top.append(lbl, btn);
+
+                                            const valDiv = document.createElement('div');
+                                            valDiv.className = 'metric-value';
+
+                                            const curSpan = document.createElement('span');
+                                            curSpan.id = `nozzle_dyn_${i}`;
+
+                                            const tgtWrap = document.createElement('span');
+                                            tgtWrap.style.cssText = 'font-size: 0.7em; color: var(--text-muted);';
+                                            tgtWrap.append(' / ');
+
+                                            const tgtSpan = document.createElement('span');
+                                            tgtSpan.id = `nozzle_target_dyn_${i}`;
+
+                                            const unitSpan = document.createElement('span');
+                                            unitSpan.className = 'temp-unit';
+
+                                            tgtWrap.append(tgtSpan, ' ', unitSpan);
+                                            valDiv.append(curSpan, ' ', tgtWrap);
+                                            card.append(top, valDiv);
+                                            items.push(card);
+                                        }
+                                        dynamicContainer.replaceChildren(...items);
+                                        renderedNozzleCount = numExtruders;
+                                    }
                                     for (let i = 0; i < numExtruders; i++) {
-                                        // Try to find indexed data nozzle_temper_0, nozzle_temper_1 etc.
-                                        // or fallback to single value for the first one.
                                         let current = (i === 0) ? p.nozzle_temper : (p[`nozzle_temper_${i}`] || 0);
                                         let target = (i === 0) ? p.nozzle_target_temper : (p[`nozzle_target_temper_${i}`] || 0);
-                                        
-                                        // Check if nozzle_temper is an array
+
                                         if (Array.isArray(p.nozzle_temper)) {
                                             current = p.nozzle_temper[i] || 0;
                                             target = p.nozzle_target_temper[i] || 0;
                                         }
-
-                                        html += `
-                                        <div class="metric-item">
-                                            <div style="display: flex; justify-content: space-between; align-items: top;">
-                                                <span class="metric-label">🌡️ Nozzle ${i + 1}</span>
-                                                <button onclick="showTempControl('nozzle', ${i})"
-                                                    style="background: none; border: none; padding: 0; cursor: pointer; color: var(--text-light);">⚙️</button>
-                                            </div>
-                                            <div class="metric-value">
-                                                <span>${formatTemp(current)}</span>
-                                                <span style="font-size: 0.7em; color: var(--text-muted);">/ <span>${formatTemp(target)}</span> <span class="temp-unit">°${tempUnit}</span></span>
-                                            </div>
-                                        </div>`;
+                                        safeSetText(`nozzle_dyn_${i}`, formatTemp(current));
+                                        safeSetText(`nozzle_target_dyn_${i}`, formatTemp(target));
                                     }
-                                    if (dynamicContainer.innerHTML !== html) dynamicContainer.innerHTML = html;
+                                    dynamicContainer.querySelectorAll('.temp-unit').forEach(el => {
+                                        el.textContent = `°${tempUnit}`;
+                                    });
                                 }
                             } else {
                                 if (defaultRow) defaultRow.style.display = 'block';
-                                if (dynamicContainer) dynamicContainer.innerHTML = "";
+                                if (dynamicContainer && renderedNozzleCount !== 0) {
+                                    dynamicContainer.replaceChildren();
+                                    renderedNozzleCount = 0;
+                                }
                                 safeSetText('nozzle', formatTemp(p.nozzle_temper));
                                 safeSetText('nozzle_target', formatTemp(p.nozzle_target_temper));
                             }
@@ -1055,7 +1048,7 @@
 
                                 // Rebuild AMS content
                                 if (container) {
-                                    container.innerHTML = "";
+                                    container.replaceChildren();
 
                                     p.ams.ams.forEach((unit, idx) => {
                                         const unitDiv = document.createElement('div');
@@ -1094,11 +1087,18 @@
                                         const temp = unit.temp || "--";
 
                                         // New Compact Format: Unit 0  🌡️ 25.0°C  💧 10% (Dry)
-                                        unitDiv.innerHTML = `<div style="font-size: 0.9em; font-weight: 600; margin-bottom: 5px; color: var(--text-light); display: flex; align-items: center; gap: 15px;">
-                                            <span>Unit ${idx}</span>
-                                            <span style="font-weight: normal; font-size: 0.9em; color: var(--text-light);">🌡️ ${escapeHTML(temp)}°C</span>
-                                            <span style="font-weight: normal; font-size: 0.9em; color: var(--text-light);">💧 ${escapeHTML(finalHum)}</span>
-                                        </div>`;
+                                        const unitHeader = document.createElement('div');
+                                        unitHeader.style.cssText = 'font-size: 0.9em; font-weight: 600; margin-bottom: 5px; color: var(--text-light); display: flex; align-items: center; gap: 15px;';
+                                        const unitLabel = document.createElement('span');
+                                        unitLabel.textContent = `Unit ${idx}`;
+                                        const tempSpan = document.createElement('span');
+                                        tempSpan.style.cssText = 'font-weight: normal; font-size: 0.9em; color: var(--text-light);';
+                                        tempSpan.textContent = `🌡️ ${temp}°C`;
+                                        const humSpan = document.createElement('span');
+                                        humSpan.style.cssText = 'font-weight: normal; font-size: 0.9em; color: var(--text-light);';
+                                        humSpan.textContent = `💧 ${finalHum}`;
+                                        unitHeader.append(unitLabel, tempSpan, humSpan);
+                                        unitDiv.appendChild(unitHeader);
 
                                         const grid = document.createElement('div');
                                         grid.style.display = 'grid';
@@ -1176,7 +1176,10 @@
                                         extDiv.style.paddingTop = "15px";
                                         extDiv.style.borderTop = "2px solid var(--border-color)";
 
-                                        extDiv.innerHTML = `<div style="font-size: 0.9em; font-weight: 600; margin-bottom: 10px; color: var(--text-light);">External Spool</div>`;
+                                        const extHeader = document.createElement('div');
+                                        extHeader.style.cssText = 'font-size: 0.9em; font-weight: 600; margin-bottom: 10px; color: var(--text-light);';
+                                        extHeader.textContent = 'External Spool';
+                                        extDiv.appendChild(extHeader);
 
                                         const color = formatColor(p.vt_tray.tray_color);
                                         const type = p.vt_tray.tray_sub_brands || p.vt_tray.tray_type || "Unknown";
@@ -1301,9 +1304,10 @@
 
             // Preheat presets
             const btnContainer = document.getElementById('preheatButtons');
-            btnContainer.innerHTML = "";
+            btnContainer.replaceChildren();
             const createBtn = (lbl, val) => {
                 const b = document.createElement('button');
+                b.type = "button";
                 b.className = "btn";
                 b.style.flex = "1";
                 b.innerText = lbl + " (" + val + "°)";
@@ -1328,7 +1332,7 @@
                 createBtn("Max", limit);
             }
 
-            document.getElementById('tempModal').style.display = 'flex';
+            openDialog(document.getElementById('tempModal'));
         }
 
         function syncTempInputs(val) {
@@ -1360,7 +1364,7 @@
                 if (!resp.ok) {
                     resp.text().then(t => alert("Failed: " + t));
                 } else {
-                    document.getElementById('tempModal').style.display = 'none';
+                    closeDialog(document.getElementById('tempModal'));
                     updateStatus();
                 }
             }).catch(requestFailed);
@@ -1378,7 +1382,7 @@
                 if (isNaN(current)) current = 50;
             }
             setFanModalSpeed(current);
-            document.getElementById('fanModal').style.display = 'flex';
+            openDialog(document.getElementById('fanModal'));
         }
 
         function setFanModalSpeed(val) {
@@ -1403,7 +1407,7 @@
                 if (!resp.ok) {
                     resp.text().then(t => alert("Failed: " + t));
                 } else {
-                    document.getElementById('fanModal').style.display = 'none';
+                    closeDialog(document.getElementById('fanModal'));
                     updateStatus();
                 }
             }).catch(requestFailed);
@@ -1444,7 +1448,10 @@
             modalCurrent.textContent = currentFilament;
 
             // Populate slot dropdown
-            slotSelect.innerHTML = '<option value="">-- Select Slot --</option>';
+            const defaultOpt = document.createElement('option');
+            defaultOpt.value = '';
+            defaultOpt.text = '-- Select Slot --';
+            slotSelect.replaceChildren(defaultOpt);
 
             if (p.ams && p.ams.ams) {
                 p.ams.ams.forEach((unit, unitIdx) => {
@@ -1482,11 +1489,11 @@
                 loadBtn.disabled = !this.value || hasFilament || !isIdle;
             };
 
-            modal.style.display = 'flex';
+            openDialog(modal);
         }
 
         function closeFilamentModal() {
-            document.getElementById('filamentModal').style.display = 'none';
+            closeDialog(document.getElementById('filamentModal'));
         }
 
         function loadFilament() {
@@ -1526,7 +1533,8 @@
                     // Show operation modal
                     closeFilamentModal();
                     document.getElementById('filamentOpMessage').innerText = `Waiting for filament to load from ${slotText}...`;
-                    document.getElementById('filamentOpModal').style.display = 'flex';
+                    const opModal = document.getElementById('filamentOpModal');
+                    openDialog(opModal);
 
                     // Poll for completion (check every 2 seconds for up to 2 minutes)
                     let pollCount = 0;
@@ -1537,14 +1545,14 @@
 
                         if (pollCount >= maxPolls) {
                             clearInterval(pollInterval);
-                            document.getElementById('filamentOpModal').style.display = 'none';
+                            closeDialog(opModal);
                         }
 
                         // Check if load completed (tray_now changed to target)
                         if (latestStatus && latestStatus.print && latestStatus.print.ams) {
                             if (latestStatus.print.ams.tray_now == target) {
                                 clearInterval(pollInterval);
-                                document.getElementById('filamentOpModal').style.display = 'none';
+                                closeDialog(opModal);
                             }
                         }
                     }, 2000);
@@ -1583,7 +1591,8 @@
                     // Show operation modal
                     closeFilamentModal();
                     document.getElementById('filamentOpMessage').innerText = 'Waiting for filament to unload...';
-                    document.getElementById('filamentOpModal').style.display = 'flex';
+                    const opModal = document.getElementById('filamentOpModal');
+                    openDialog(opModal);
 
                     // Poll for completion (check every 2 seconds for up to 2 minutes)
                     let pollCount = 0;
@@ -1594,7 +1603,7 @@
 
                         if (pollCount >= maxPolls) {
                             clearInterval(pollInterval);
-                            document.getElementById('filamentOpModal').style.display = 'none';
+                            closeDialog(opModal);
                         }
 
                         // Check if unload completed (tray_now is 255)
@@ -1602,7 +1611,7 @@
                             const trayNow = latestStatus.print.ams.tray_now;
                             if (trayNow === "255" || trayNow === 255) {
                                 clearInterval(pollInterval);
-                                document.getElementById('filamentOpModal').style.display = 'none';
+                                closeDialog(opModal);
                             }
                         }
                     }, 2000);

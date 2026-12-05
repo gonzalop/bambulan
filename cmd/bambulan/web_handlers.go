@@ -97,6 +97,18 @@ func (s *WebServer) handleStyle(w http.ResponseWriter, _ *http.Request) {
 	}
 }
 
+func (s *WebServer) handleCommonJS(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "application/javascript; charset=utf-8")
+	content, err := templateFS.ReadFile("templates/common.js")
+	if err != nil {
+		http.Error(w, "JS not found", http.StatusNotFound)
+		return
+	}
+	if _, err := w.Write(content); err != nil {
+		slog.Error("Failed to write JS", "error", err)
+	}
+}
+
 var (
 	activeStates   = map[string]bool{"RUNNING": true, "PAUSE": true, "PREPARE": true}
 	terminalStates = map[string]bool{"FINISH": true, "FAILED": true, "IDLE": true}

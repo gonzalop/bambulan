@@ -1,152 +1,67 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
+    <meta charset="utf-8">
     <title>BambuLAN File Manager</title>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{.CSRFToken}}">
-    <link rel="stylesheet" href="/style.css">
+    <meta name="color-scheme" content="light dark">
     <script>
-        (function() {
-            const savedTheme = localStorage.getItem('bambulan_theme') || 'light';
-            document.documentElement.setAttribute('data-theme', savedTheme);
-        })();
+        try {
+            const s = localStorage.getItem('bambulan_theme');
+            if (s === 'light' || s === 'dark') {
+                document.querySelector('meta[name="color-scheme"]').content = s;
+            }
+        } catch (e) {}
     </script>
-</head>
-
-<body>
-    <div class="container">
-        <header>
-            <h1>File Manager</h1>
-            <div style="display: flex; gap: 15px; align-items: center;">
-                <button onclick="toggleTheme()" class="theme-toggle" id="btnThemeToggle" title="Toggle Dark Mode">
-                    🌙
-                </button>
-                <a href="/" class="btn">Dashboard</a>
-                <a href="/logout" class="btn">Logout</a>
-            </div>
-        </header>
-
-        <div class="card">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-                <h3 style="margin: 0;">Path: <span id="currentPathDisplay"
-                        style="font-family: monospace; background: var(--metric-bg); padding: 2px 5px; border-radius: 4px; color: var(--text-color);">/</span>
-                </h3>
-                <div class="button-group">
-                    <input type="file" id="uploadInput" style="display: none;" onchange="uploadFile()">
-                    <button onclick="createFolder()" class="btn btn-warning">New Folder</button>
-                    <button onclick="document.getElementById('uploadInput').click()" class="btn btn-primary">Upload
-                        File</button>
-                    <button onclick="loadFiles(currentPath)" class="btn">Refresh</button>
-                </div>
-            </div>
-
-            <div id="file-list-container" style="min-height: 300px;">
-                <div id="file-list">Loading...</div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Start Print Modal (Reuse similar structure) -->
-    <div id="printModal" class="modal-overlay">
-        <div class="modal-content">
-            <h3 style="margin-bottom: 20px;">Start Print</h3>
-            <div style="margin-bottom: 10px; font-weight: bold; color: var(--text-color);" id="printFilename"></div>
-            <form id="printForm" onsubmit="startPrint(event)">
-                <input type="hidden" name="existing_path" id="printExistingPath">
-
-                <div style="margin-bottom: 15px;">
-                    <label style="display: block; margin-bottom: 5px;">Bed Type</label>
-                    <select name="bed_type">
-                        <option value="auto">Auto</option>
-                        <option value="textured_plate">Textured Plate</option>
-                        <option value="cool_plate">Cool Plate</option>
-                        <option value="engineering_plate">Engineering Plate</option>
-                        <option value="high_temp_plate">High Temp Plate</option>
-                    </select>
-                </div>
-
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
-                    <label><input type="checkbox" name="bed_leveling" checked> Bed Leveling</label>
-                    <label><input type="checkbox" name="flow_calibration"> Flow Calibration</label>
-                    <label><input type="checkbox" name="timelapse"> Timelapse</label>
-                    <label><input type="checkbox" name="use_ams" id="chkUseAMS"> Use AMS</label>
-                    <label><input type="checkbox" name="vibration_calibration" checked> Vibration Calibration</label>
-                    <label><input type="checkbox" name="layer_inspection"> Layer Inspect</label>
-                </div>
-
-                <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                    <button type="button" onclick="closePrintModal()" class="btn">Cancel</button>
-                    <button id="startBtn" type="submit" class="btn btn-primary">Start Print</button>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Confirmation Modal -->
-    <div id="confirmModal" class="modal-overlay">
-        <div class="modal-content" style="max-width: 500px;">
-            <h3 style="margin-bottom: 20px;">Confirm Action</h3>
-            <p id="confirmMessage" style="margin-bottom: 25px; color: var(--text-color);"></p>
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" onclick="closeConfirmModal(false)" class="btn">Cancel</button>
-                <button type="button" onclick="closeConfirmModal(true)" class="btn btn-danger">Confirm</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Prompt Modal -->
-    <div id="promptModal" class="modal-overlay">
-        <div class="modal-content" style="max-width: 500px;">
-            <h3 style="margin-bottom: 20px;" id="promptTitle">Enter Value</h3>
-            <p id="promptMessage" style="margin-bottom: 15px; color: var(--text-color);"></p>
-            <input type="text" id="promptInput"
-                style="width: 100%; padding: 12px; margin-bottom: 20px; border: 1px solid var(--border-color); border-radius: 8px; box-sizing: border-box; font-size: 1rem;">
-            <div style="display: flex; justify-content: flex-end; gap: 10px;">
-                <button type="button" onclick="closePromptModal(null)" class="btn">Cancel</button>
-                <button type="button" onclick="closePromptModal(document.getElementById('promptInput').value)"
-                    class="btn btn-primary">OK</button>
-            </div>
-        </div>
-    </div>
-
+    <link rel="stylesheet" href="/style.css">
     <style>
-        /* Dropdown styles */
-        .dropdown {
-            position: relative;
-            display: inline-block;
-        }
-
-        .dropdown-content {
-            display: none;
-            position: absolute;
-            right: 0;
+        .action-popover {
+            margin: 0;
+            padding: 4px 0;
             background-color: var(--card-bg);
+            color: var(--text-color);
             min-width: 160px;
             box-shadow: var(--shadow);
-            z-index: 1000;
-            border-radius: 4px;
+            border-radius: 6px;
             border: 1px solid var(--border-color);
         }
 
-        .dropdown-content button,
-        .dropdown-content a {
+        @supports (position-area: block-end span-inline-start) {
+            .action-popover {
+                inset: auto;
+                margin-block: 4px;
+                position-area: block-end span-inline-start;
+                position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+            }
+        }
+
+        .action-popover button,
+        .action-popover a {
             color: var(--text-color);
-            padding: 12px 16px;
+            padding: 10px 16px;
             text-decoration: none;
             display: block;
             background: none;
             border: none;
+            border-radius: 0;
             width: 100%;
             text-align: left;
             cursor: pointer;
             box-sizing: border-box;
             font-size: 14px;
+            font-weight: 500;
         }
 
-        .dropdown-content button:hover,
-        .dropdown-content a:hover {
+        .action-popover button:hover,
+        .action-popover a:hover {
             background-color: var(--metric-bg);
+            transform: none;
+        }
+
+        .action-popover .action-danger {
+            color: var(--danger-color);
         }
 
         .dropdown-divider {
@@ -156,16 +71,12 @@
             background-color: var(--border-color);
         }
 
-        .show {
-            display: block;
-        }
-
         .menu-btn {
             background: none;
             border: none;
             font-size: 20px;
             cursor: pointer;
-            padding: 0 10px;
+            padding: 2px 10px;
             color: var(--text-light);
         }
 
@@ -173,105 +84,157 @@
             color: var(--text-color);
         }
     </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>File Manager</h1>
+            <nav aria-label="Primary" style="display: flex; gap: 15px; align-items: center;">
+                <button type="button" onclick="toggleTheme()" class="theme-toggle" id="btnThemeToggle"
+                    title="Toggle Dark Mode" aria-label="Toggle color theme">
+                    🌙
+                </button>
+                <a href="/" class="btn">Dashboard</a>
+                <a href="/logout" class="btn">Logout</a>
+            </nav>
+        </header>
+
+        <main>
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 style="margin: 0; font-size: 1.17rem;">Path: <span id="currentPathDisplay"
+                        style="font-family: monospace; background: var(--metric-bg); padding: 2px 5px; border-radius: 4px; color: var(--text-color);">/</span>
+                </h2>
+                <div class="button-group">
+                    <input type="file" id="uploadInput" style="display: none;" onchange="uploadFile()">
+                    <button type="button" onclick="createFolder()" class="btn btn-warning">New Folder</button>
+                    <button type="button" onclick="document.getElementById('uploadInput').click()" class="btn btn-primary">Upload
+                        File</button>
+                    <button type="button" onclick="loadFiles(currentPath)" class="btn">Refresh</button>
+                </div>
+            </div>
+
+            <div id="file-list-container" style="min-height: 300px;">
+                <div id="file-list">Loading...</div>
+            </div>
+        </div>
+        </main>
+    </div>
+
+    <!-- Start Print Modal -->
+    <dialog id="printModal" closedby="any" aria-labelledby="printModalTitle">
+        <h1 id="printModalTitle" style="margin-bottom: 20px;">Start Print</h1>
+        <div style="margin-bottom: 10px; font-weight: bold; color: var(--text-color);" id="printFilename"></div>
+        <form id="printForm" onsubmit="startPrint(event)">
+            <input type="hidden" name="existing_path" id="printExistingPath">
+
+            <div style="margin-bottom: 15px;">
+                <label for="printBedType" style="display: block; margin-bottom: 5px;">Bed Type</label>
+                <select id="printBedType" name="bed_type">
+                    <option value="auto">Auto</option>
+                    <option value="textured_plate">Textured Plate</option>
+                    <option value="cool_plate">Cool Plate</option>
+                    <option value="engineering_plate">Engineering Plate</option>
+                    <option value="high_temp_plate">High Temp Plate</option>
+                </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
+                <label><input type="checkbox" name="bed_leveling" checked> Bed Leveling</label>
+                <label><input type="checkbox" name="flow_calibration"> Flow Calibration</label>
+                <label><input type="checkbox" name="timelapse"> Timelapse</label>
+                <label><input type="checkbox" name="use_ams" id="chkUseAMS"> Use AMS</label>
+                <label><input type="checkbox" name="vibration_calibration" checked> Vibration Calibration</label>
+                <label><input type="checkbox" name="layer_inspection"> Layer Inspect</label>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="closePrintModal()" class="btn">Cancel</button>
+                <button id="startBtn" type="submit" class="btn btn-primary">Start Print</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Confirmation Modal -->
+    <dialog id="confirmModal" class="dialog-wide" aria-labelledby="confirmModalTitle">
+        <h1 id="confirmModalTitle" style="margin-bottom: 20px;">Confirm Action</h1>
+        <p id="confirmMessage" style="margin-bottom: 25px; color: var(--text-color);"></p>
+        <form method="dialog" style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="submit" value="cancel" class="btn" autofocus>Cancel</button>
+            <button type="submit" value="confirm" class="btn btn-danger">Confirm</button>
+        </form>
+    </dialog>
+
+    <!-- Prompt Modal -->
+    <dialog id="promptModal" class="dialog-wide" aria-labelledby="promptTitle">
+        <h1 style="margin-bottom: 20px;" id="promptTitle">Enter Value</h1>
+        <form method="dialog" id="promptForm">
+            <label for="promptInput" id="promptMessage"
+                style="display: block; margin-bottom: 15px; color: var(--text-color);"></label>
+            <input type="text" id="promptInput" autofocus enterkeyhint="done"
+                style="width: 100%; padding: 12px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button type="button" onclick="this.closest('dialog').close('cancel')" class="btn">Cancel</button>
+                <button type="submit" value="ok" class="btn btn-primary">OK</button>
+            </div>
+        </form>
+    </dialog>
+
+    <script src="/common.js"></script>
     <script>
         let currentPath = "/";
 
-        function toggleTheme() {
-            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-            const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-            
-            document.documentElement.setAttribute('data-theme', newTheme);
-            localStorage.setItem('bambulan_theme', newTheme);
-            updateThemeIcon();
-        }
+        const supportsAnchorPos = CSS.supports('position-area: block-end span-inline-start');
 
-        function updateThemeIcon() {
-            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-            const btn = document.getElementById('btnThemeToggle');
-            if (btn) {
-                btn.innerHTML = currentTheme === 'light' ? '🌙' : '☀️';
-            }
-        }
-        
-        updateThemeIcon();
-
-        // Custom modal helpers
-        let confirmResolve = null;
-        let promptResolve = null;
-
-        function showConfirm(message) {
-            return new Promise((resolve) => {
-                confirmResolve = resolve;
-                document.getElementById('confirmMessage').innerText = message;
-                document.getElementById('confirmModal').style.display = 'flex';
+        function positionPopoverFallback(popover, trigger) {
+            if (supportsAnchorPos || !trigger) return;
+            const rect = trigger.getBoundingClientRect();
+            popover.style.position = 'fixed';
+            popover.style.inset = 'auto';
+            const top = rect.bottom + 4;
+            const right = Math.max(8, window.innerWidth - rect.right);
+            popover.style.top = top + 'px';
+            popover.style.right = right + 'px';
+            requestAnimationFrame(() => {
+                const popRect = popover.getBoundingClientRect();
+                if (popRect.bottom > window.innerHeight - 8 && rect.top - popRect.height - 4 > 8) {
+                    popover.style.top = (rect.top - popRect.height - 4) + 'px';
+                }
             });
         }
 
-        function closeConfirmModal(result) {
-            document.getElementById('confirmModal').style.display = 'none';
-            if (confirmResolve) {
-                confirmResolve(result);
-                confirmResolve = null;
-            }
+        // Native <dialog> helpers
+        function showConfirm(message) {
+            return new Promise((resolve) => {
+                const dialog = document.getElementById('confirmModal');
+                document.getElementById('confirmMessage').textContent = message;
+                dialog.returnValue = '';
+                dialog.addEventListener('close', () => {
+                    const confirmed = dialog.returnValue === 'confirm';
+                    dialog.returnValue = '';
+                    resolve(confirmed);
+                }, { once: true });
+                dialog.showModal();
+            });
         }
 
         function showPrompt(title, message, defaultValue = '') {
             return new Promise((resolve) => {
-                promptResolve = resolve;
-                document.getElementById('promptTitle').innerText = title;
-                document.getElementById('promptMessage').innerText = message;
+                const dialog = document.getElementById('promptModal');
+                document.getElementById('promptTitle').textContent = title;
+                document.getElementById('promptMessage').textContent = message;
                 const input = document.getElementById('promptInput');
                 input.value = defaultValue;
-                document.getElementById('promptModal').style.display = 'flex';
-                // Focus and select the input
-                setTimeout(() => {
-                    input.focus();
-                    input.select();
-                }, 100);
+                dialog.returnValue = '';
+                dialog.addEventListener('close', () => {
+                    const result = dialog.returnValue === 'ok' ? input.value : null;
+                    dialog.returnValue = '';
+                    resolve(result);
+                }, { once: true });
+                dialog.showModal();
+                input.select();
             });
-        }
-
-        function closePromptModal(result) {
-            document.getElementById('promptModal').style.display = 'none';
-            if (promptResolve) {
-                promptResolve(result);
-                promptResolve = null;
-            }
-        }
-
-        // Allow Enter key to submit prompt
-        document.addEventListener('DOMContentLoaded', () => {
-            const promptInput = document.getElementById('promptInput');
-            if (promptInput) {
-                promptInput.addEventListener('keypress', (e) => {
-                    if (e.key === 'Enter') {
-                        closePromptModal(promptInput.value);
-                    }
-                });
-            }
-        });
-
-        // Global click to close menus
-        window.onclick = function (event) {
-            if (!event.target.matches('.menu-btn')) {
-                var dropdowns = document.getElementsByClassName("dropdown-content");
-                for (var i = 0; i < dropdowns.length; i++) {
-                    var openDropdown = dropdowns[i];
-                    if (openDropdown.classList.contains('show')) {
-                        openDropdown.classList.remove('show');
-                    }
-                }
-            }
-        }
-
-        function toggleMenu(id) {
-            var dropdowns = document.getElementsByClassName("dropdown-content");
-            for (var i = 0; i < dropdowns.length; i++) {
-                if (dropdowns[i].id !== id) {
-                    dropdowns[i].classList.remove('show');
-                }
-            }
-            document.getElementById(id).classList.toggle("show");
         }
 
         function uploadFile() {
@@ -288,14 +251,20 @@
             formData.append('path', currentPath);
             const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
             const statusDiv = document.getElementById('file-list');
-            statusDiv.innerHTML = '<div style="text-align: center; padding: 20px;">Uploading ' + escapeHtml(file.name) + '... <span id="uploadDetails"></span></div>';
+            const msg = document.createElement('div');
+            msg.style.cssText = 'text-align: center; padding: 20px;';
+            msg.append(`Uploading ${file.name}... `);
+            const detailsSpan = document.createElement('span');
+            detailsSpan.id = 'uploadDetails';
+            msg.appendChild(detailsSpan);
+            statusDiv.replaceChildren(msg);
             const poller = setInterval(() => {
                 fetch('/api/b/status').then(r => r.json()).then(d => {
                     if (d.upload_status && d.upload_status.uploading) {
                         const u = d.upload_status;
                         const details = document.getElementById('uploadDetails');
                         if (details) {
-                            details.innerText = `(${u.percent.toFixed(1)}%)`;
+                            details.textContent = `(${u.percent.toFixed(1)}%)`;
                         }
                     }
                 }).catch(() => {}); // progress is best-effort; the upload request reports errors
@@ -341,16 +310,7 @@
             } catch (e) { alert("Error: " + e); }
         }
 
-        async function renameItem(arg, isDirArg) {
-            let name, isDir;
-            if (arg instanceof HTMLElement) {
-                name = arg.dataset.name;
-                isDir = arg.dataset.isdir === 'true';
-            } else {
-                name = arg;
-                isDir = isDirArg;
-            }
-
+        async function renameItem(name, isDir) {
             const newName = await showPrompt("Rename", "Rename " + name + " to:", name);
             if (!newName || newName === name) return;
             if (/[<>\[\]:/\\|?*"]/.test(newName)) {
@@ -358,7 +318,7 @@
                 return;
             }
             const oldPath = currentPath + name;
-            let newPath = currentPath + newName;
+            const newPath = currentPath + newName;
             const formData = new FormData();
             formData.append('oldPath', oldPath);
             formData.append('newPath', newPath);
@@ -372,38 +332,101 @@
             } catch (e) { alert("Error: " + e); }
         }
 
-        function escapeHtml(text) {
-            if (!text) return text;
-            return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        function getParentPath(path) {
+            const parts = path.split('/').filter(p => p);
+            parts.pop();
+            let parent = "/" + parts.join("/");
+            if (!parent.endsWith("/")) parent += "/";
+            return parent;
         }
 
-        function loadFiles(arg) {
-            let path = arg;
-            if (arg instanceof HTMLElement) {
-                path = arg.dataset.path;
+        function createActionPopover(uniqueId, entry, fullPath, includeDownload) {
+            const wrap = document.createElement('div');
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'menu-btn';
+            btn.setAttribute('popovertarget', uniqueId);
+            btn.setAttribute('aria-label', `Actions for ${entry.Name}`);
+            btn.textContent = '⋮';
+
+            const popover = document.createElement('div');
+            popover.id = uniqueId;
+            popover.setAttribute('popover', 'auto');
+            popover.className = 'action-popover';
+            popover.addEventListener('beforetoggle', (ev) => {
+                if (ev.newState === 'open') positionPopoverFallback(popover, btn);
+            });
+
+            if (includeDownload) {
+                const dl = document.createElement('a');
+                dl.href = '/api/b/download?path=' + encodeURIComponent(fullPath);
+                dl.target = '_blank';
+                dl.rel = 'noopener noreferrer';
+                dl.textContent = '⬇️ Download';
+                dl.addEventListener('click', () => popover.hidePopover());
+                popover.appendChild(dl);
+
+                const divider = document.createElement('div');
+                divider.className = 'dropdown-divider';
+                popover.appendChild(divider);
             }
+
+            const renameBtn = document.createElement('button');
+            renameBtn.type = 'button';
+            renameBtn.textContent = '✎ Rename';
+            renameBtn.addEventListener('click', () => {
+                popover.hidePopover();
+                renameItem(entry.Name, entry.Type === 'dir');
+            });
+            popover.appendChild(renameBtn);
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'action-danger';
+            delBtn.textContent = '🗑️ Delete';
+            delBtn.addEventListener('click', () => {
+                popover.hidePopover();
+                deleteFile(fullPath, entry.Type === 'dir');
+            });
+            popover.appendChild(delBtn);
+
+            wrap.append(btn, popover);
+            return wrap;
+        }
+
+        function loadFiles(path) {
             currentPath = path;
-            document.getElementById('currentPathDisplay').innerText = path;
+            document.getElementById('currentPathDisplay').textContent = path;
             const list = document.getElementById('file-list');
-            list.innerHTML = '<div style="text-align: center; color: var(--text-light); padding: 20px;">Loading...</div>';
+            const loading = document.createElement('div');
+            loading.style.cssText = 'text-align: center; color: var(--text-light); padding: 20px;';
+            loading.textContent = 'Loading...';
+            list.replaceChildren(loading);
 
             fetch('/api/b/files?path=' + encodeURIComponent(path))
                 .then(response => response.json())
                 .then(entries => {
                     if (!entries) {
-                        list.innerHTML = `<div style="text-align: center; padding: 20px;">Empty folder</div>`;
+                        const nodes = [];
                         if (path !== "/") {
-                            const parts = path.split('/').filter(p => p);
-                            parts.pop();
-                            let parent = "/" + parts.join("/");
-                            if (!parent.endsWith("/")) parent += "/";
-                            const safeParent = escapeHtml(parent);
-                            list.innerHTML = `
-                                <div style="margin-bottom: 10px;">
-                                    <a href="#" data-path="${safeParent}" onclick="loadFiles(this)" class="btn" style="padding: 5px 10px; font-size: 0.8em;">&larr; Back</a>
-                                </div>
-                                <div style="text-align: center; padding: 20px;">No files found.</div>`;
+                            const backWrap = document.createElement('div');
+                            backWrap.style.marginBottom = '10px';
+                            const backBtn = document.createElement('button');
+                            backBtn.type = 'button';
+                            backBtn.className = 'btn';
+                            backBtn.style.cssText = 'padding: 5px 10px; font-size: 0.8em;';
+                            backBtn.textContent = '← Back';
+                            const parent = getParentPath(path);
+                            backBtn.addEventListener('click', () => loadFiles(parent));
+                            backWrap.appendChild(backBtn);
+                            nodes.push(backWrap);
                         }
+                        const empty = document.createElement('div');
+                        empty.style.cssText = 'text-align: center; padding: 20px;';
+                        empty.textContent = path !== "/" ? 'No files found.' : 'Empty folder';
+                        nodes.push(empty);
+                        list.replaceChildren(...nodes);
                         return;
                     }
 
@@ -412,108 +435,131 @@
                         return a.Type === "dir" ? -1 : 1;
                     });
 
-                    let html = '<div style="display: flex; flex-direction: column; gap: 5px;">';
+                    const container = document.createElement('div');
+                    container.style.cssText = 'display: flex; flex-direction: column; gap: 5px;';
 
                     if (path !== "/") {
-                        const parts = path.split('/').filter(p => p);
-                        parts.pop();
-                        let parent = "/" + parts.join("/");
-                        if (!parent.endsWith("/")) parent += "/";
-                        const safeParent = escapeHtml(parent);
-                        html += `
-                        <div class="file-item" style="padding: 10px; border-bottom: 1px solid var(--border-light);">
-                            <a href="#" data-path="${safeParent}" onclick="loadFiles(this)" style="display: flex; align-items: center; gap: 10px;">
-                                <span>🔙</span> <strong>.. (Parent Directory)</strong>
-                            </a>
-                        </div>`;
+                        const parent = getParentPath(path);
+                        const row = document.createElement('div');
+                        row.className = 'file-item';
+                        row.style.cssText = 'padding: 10px; border-bottom: 1px solid var(--border-light);';
+
+                        const link = document.createElement('a');
+                        link.href = '#';
+                        link.style.cssText = 'display: flex; align-items: center; gap: 10px;';
+                        link.addEventListener('click', (ev) => {
+                            ev.preventDefault();
+                            loadFiles(parent);
+                        });
+                        const icon = document.createElement('span');
+                        icon.setAttribute('aria-hidden', 'true');
+                        icon.textContent = '🔙';
+                        const strong = document.createElement('strong');
+                        strong.textContent = '.. (Parent Directory)';
+                        link.append(icon, strong);
+                        row.appendChild(link);
+                        container.appendChild(row);
                     }
 
                     entries.forEach((e, index) => {
                         const uniqueId = 'menu-' + index;
-                        const escapedName = escapeHtml(e.Name);
-                        const fullPath = escapeHtml(path + e.Name); // path ends with /
+                        const fullPath = path + e.Name;
 
-                        // Menu content
-                        let menuItems = `
-                            ${e.Type !== "dir" ? `<a href="/api/b/download?path=${encodeURIComponent(path + e.Name)}" target="_blank">⬇️ Download</a><div class="dropdown-divider"></div>` : ''}
-                            <button data-name="${escapedName}" data-isdir="${e.Type === "dir"}" onclick="renameItem(this)">✎ Rename</button>
-                            <button data-path="${fullPath}" data-isdir="${e.Type === "dir"}" onclick="deleteFile(this)" style="color: #d9534f;">🗑️ Delete</button>
-                        `;
+                        const row = document.createElement('div');
+                        row.className = 'file-item';
+                        row.style.cssText = 'padding: 10px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between;';
 
-                        if (e.Type === "dir") { // Directory
+                        if (e.Type === "dir") {
                             const newPath = path + e.Name + "/";
-                            const safeNewPath = escapeHtml(newPath);
-                            html += `
-                            <div class="file-item" style="padding: 10px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between;">
-                                <a href="#" data-path="${safeNewPath}" onclick="loadFiles(this)" style="display: flex; align-items: center; gap: 10px; flex: 1;">
-                                    <span style="font-size: 1.2em;">📂</span> 
-                                    <span style="font-weight: 600; color: var(--text-color);">${escapedName}</span>
-                                </a>
-                                <div class="dropdown">
-                                    <button onclick="toggleMenu('${uniqueId}')" class="menu-btn">⋮</button>
-                                    <div id="${uniqueId}" class="dropdown-content">
-                                        ${menuItems}
-                                    </div>
-                                </div>
-                            </div>`;
+                            const link = document.createElement('a');
+                            link.href = '#';
+                            link.style.cssText = 'display: flex; align-items: center; gap: 10px; flex: 1;';
+                            link.addEventListener('click', (ev) => {
+                                ev.preventDefault();
+                                loadFiles(newPath);
+                            });
+
+                            const icon = document.createElement('span');
+                            icon.style.fontSize = '1.2em';
+                            icon.setAttribute('aria-hidden', 'true');
+                            icon.textContent = '📂';
+
+                            const nameSpan = document.createElement('span');
+                            nameSpan.style.cssText = 'font-weight: 600; color: var(--text-color);';
+                            nameSpan.textContent = e.Name;
+
+                            link.append(icon, nameSpan);
+                            row.append(link, createActionPopover(uniqueId, e, fullPath, false));
                         } else if (e.Type === "link") {
-                            const escapedTarget = escapeHtml(e.Target);
-                            html += `
-                            <div class="file-item" style="padding: 10px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between;">
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <span style="font-size: 1.2em;">🔗</span>
-                                    <span>${escapedName} <span style="color: var(--text-light); font-size: 0.9em;">➔ ${escapedTarget}</span></span>
-                                </div>
-                                <div style="font-size: 0.9em; display: flex; gap: 15px; align-items: center;">
-                                    <div class="dropdown">
-                                        <button onclick="toggleMenu('${uniqueId}')" class="menu-btn">⋮</button>
-                                        <div id="${uniqueId}" class="dropdown-content">
-                                            <button data-name="${escapedName}" data-isdir="false" onclick="renameItem(this)">✎ Rename</button>
-                                            <button data-path="${fullPath}" onclick="deleteFile(this)" style="color: #d9534f;">🗑️ Delete</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>`;
+                            const left = document.createElement('div');
+                            left.style.cssText = 'display: flex; align-items: center; gap: 10px;';
+
+                            const icon = document.createElement('span');
+                            icon.style.fontSize = '1.2em';
+                            icon.setAttribute('aria-hidden', 'true');
+                            icon.textContent = '🔗';
+
+                            const nameWrap = document.createElement('span');
+                            nameWrap.append(e.Name + ' ');
+                            const targetSpan = document.createElement('span');
+                            targetSpan.style.cssText = 'color: var(--text-light); font-size: 0.9em;';
+                            targetSpan.textContent = `➔ ${e.Target || ''}`;
+                            nameWrap.appendChild(targetSpan);
+
+                            left.append(icon, nameWrap);
+
+                            const right = document.createElement('div');
+                            right.style.cssText = 'font-size: 0.9em; display: flex; gap: 15px; align-items: center;';
+                            right.appendChild(createActionPopover(uniqueId, e, fullPath, false));
+
+                            row.append(left, right);
                         } else {
                             const sizeMB = (e.Size / 1024 / 1024).toFixed(2);
-                            html += `
-                            <div class="file-item" style="padding: 10px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between;">
-                                <div style="display: flex; align-items: center; gap: 10px;">
-                                    <span style="font-size: 1.2em;">📄</span>
-                                    <span>${escapedName}</span>
-                                </div>
-                                <div style="font-size: 0.9em; display: flex; gap: 15px; align-items: center;">
-                                    <span style="color: var(--text-light);">${sizeMB} MB</span>
-                                    ${e.Name.endsWith('.gcode.3mf') ?
-                                    `<button data-path="${fullPath}" onclick="openPrintModal(this)" class="btn btn-primary" style="padding: 5px 10px; font-size: 0.8em; margin-right: 5px;">🖨️ Print</button>`
-                                    : ''}
-                                    <div class="dropdown">
-                                        <button onclick="toggleMenu('${uniqueId}')" class="menu-btn">⋮</button>
-                                        <div id="${uniqueId}" class="dropdown-content">
-                                            ${menuItems}
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>`;
+                            const left = document.createElement('div');
+                            left.style.cssText = 'display: flex; align-items: center; gap: 10px;';
+
+                            const icon = document.createElement('span');
+                            icon.style.fontSize = '1.2em';
+                            icon.setAttribute('aria-hidden', 'true');
+                            icon.textContent = '📄';
+
+                            const nameSpan = document.createElement('span');
+                            nameSpan.textContent = e.Name;
+                            left.append(icon, nameSpan);
+
+                            const right = document.createElement('div');
+                            right.style.cssText = 'font-size: 0.9em; display: flex; gap: 15px; align-items: center;';
+
+                            const sizeSpan = document.createElement('span');
+                            sizeSpan.style.color = 'var(--text-light)';
+                            sizeSpan.textContent = `${sizeMB} MB`;
+                            right.appendChild(sizeSpan);
+
+                            if (e.Name.endsWith('.gcode.3mf')) {
+                                const printBtn = document.createElement('button');
+                                printBtn.type = 'button';
+                                printBtn.className = 'btn btn-primary';
+                                printBtn.style.cssText = 'padding: 5px 10px; font-size: 0.8em; margin-right: 5px;';
+                                printBtn.textContent = '🖨️ Print';
+                                printBtn.addEventListener('click', () => openPrintModal(fullPath));
+                                right.appendChild(printBtn);
+                            }
+
+                            right.appendChild(createActionPopover(uniqueId, e, fullPath, true));
+                            row.append(left, right);
                         }
+
+                        container.appendChild(row);
                     });
-                    html += '</div>';
-                    list.innerHTML = html;
+                    list.replaceChildren(container);
                 })
                 .catch(err => {
                     console.error("File list error:", err);
-                    list.innerHTML = "Error loading files.";
+                    list.textContent = "Error loading files.";
                 });
         }
 
-        async function deleteFile(arg) {
-            let filename = arg;
-            let isDir = false;
-            if (arg instanceof HTMLElement) {
-                filename = arg.dataset.path;
-                isDir = arg.dataset.isdir === "true";
-            }
-
+        async function deleteFile(filename, isDir = false) {
             const what = isDir ? `the folder "${filename}" and everything in it` : `"${filename}"`;
             const confirmed = await showConfirm(`Are you sure you want to delete ${what}?`);
             if (!confirmed) {
@@ -550,14 +596,11 @@
 
         loadFiles('/');
 
-        function openPrintModal(arg) {
-            let fullPath = arg;
-            if (arg instanceof HTMLElement) {
-                fullPath = arg.dataset.path;
-            }
-            document.getElementById('printModal').style.display = 'flex';
-            document.getElementById('printFilename').innerText = fullPath.split('/').pop();
+        function openPrintModal(fullPath) {
+            const dialog = document.getElementById('printModal');
+            document.getElementById('printFilename').textContent = fullPath.split('/').pop();
             document.getElementById('printExistingPath').value = fullPath;
+            if (!dialog.open) dialog.showModal();
             fetch('/api/b/status').then(r => r.json()).then(d => {
                 if (d.print && d.print.ams && d.print.ams.ams_exist_bits !== "0") {
                     document.getElementById('chkUseAMS').checked = true;
@@ -566,7 +609,8 @@
         }
 
         function closePrintModal() {
-            document.getElementById('printModal').style.display = 'none';
+            const dialog = document.getElementById('printModal');
+            if (dialog.open) dialog.close();
         }
 
         function startPrint(e) {
@@ -576,7 +620,7 @@
             const data = new FormData(form);
             const token = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
             btn.disabled = true;
-            btn.innerText = "Starting...";
+            btn.textContent = "Starting...";
             fetch('/api/b/print', {
                 method: 'POST',
                 headers: { 'X-CSRF-Token': token },
@@ -594,10 +638,9 @@
                 }
             }).catch(err => alert("Start failed: " + err)).finally(() => {
                 btn.disabled = false;
-                btn.innerText = "Start Print";
+                btn.textContent = "Start Print";
             });
         }
-
     </script>
 </body>
 
