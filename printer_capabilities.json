@@ -111,6 +111,22 @@
     "max_chamber_temp": 65,
     "num_extruders": 1
   },
+  "N11": {
+    "display_name": "Bambu Lab P3C",
+    "max_nozzle_temp": 300,
+    "max_bed_temp": 110,
+    "has_chamber_fan": true,
+    "has_aux_fan": true,
+    "has_ams_humidity": true,
+    "has_ams_capacity_reporting": true,
+    "has_timelapse": true,
+    "has_bed_leveling": true,
+    "has_chamber_heater": false,
+    "has_chamber_temp": false,
+    "min_chamber_temp": 0,
+    "max_chamber_temp": 0,
+    "num_extruders": 1
+  },
   "N2S": {
     "display_name": "Bambu Lab A1",
     "max_nozzle_temp": 300,

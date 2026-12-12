@@ -212,13 +212,6 @@ func main() {
 		panic(err)
 	}
 
-	// Sort keys for deterministic output
-	keys := make([]string, 0, len(capabilitiesMap))
-	for k := range capabilitiesMap {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-
 	// Write output
 	file, err := os.Create(outputFile)
 	if err != nil {
@@ -226,7 +219,10 @@ func main() {
 	}
 	defer file.Close()
 
-	if err := json.MarshalWrite(file, capabilitiesMap, jsontext.WithIndent("  ")); err != nil {
+	if err := json.MarshalWrite(file, capabilitiesMap, json.Deterministic(true), jsontext.WithIndent("  ")); err != nil {
+		panic(err)
+	}
+	if _, err := file.WriteString("\n"); err != nil {
 		panic(err)
 	}
 

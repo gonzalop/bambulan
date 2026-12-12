@@ -49,6 +49,7 @@ var defaultPrinterCapability = PrinterCapability{
 }
 
 // InferModelFromSerial returns the model ID (e.g. "C12", "BL-P001") based on the 3-character serial number prefix.
+// Prefixes follow the official Bambu Lab serial number scheme (https://wiki.bambulab.com/en/general/find-sn).
 func InferModelFromSerial(serial string) string {
 	if len(serial) < 3 {
 		return ""
@@ -59,16 +60,34 @@ func InferModelFromSerial(serial string) string {
 		return "BL-P001" // X1C
 	case "001":
 		return "BL-P002" // X1
-	case "01S", "01C":
-		return "C12" // P1S
-	case "01P":
-		return "C11" // P1P
-	case "030", "03N":
-		return "N1" // A1 Mini
-	case "01N":
-		return "N2S" // A1
-	case "039":
+	case "03W":
 		return "C13" // X1E
+	case "01P", "01C":
+		return "C12" // P1S
+	case "01S":
+		return "C11" // P1P
+	case "22E":
+		return "N7" // P2S
+	case "331":
+		return "N11" // P3C
+	case "030", "03N":
+		return "N1" // A1 mini
+	case "039", "01N":
+		return "N2S" // A1
+	case "26A":
+		return "N9" // A2L
+	case "20P":
+		return "N6" // X2D
+	case "093":
+		return "O1S" // H2S
+	case "094":
+		return "O1D" // H2D
+	case "239":
+		return "O1E" // H2D Pro
+	case "31B":
+		return "O1C" // H2C
+	case "32X":
+		return "N10" // H3C
 	default:
 		return ""
 	}

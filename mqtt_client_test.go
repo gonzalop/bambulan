@@ -240,3 +240,40 @@ func TestOnMessageAppliesRestOnFieldTypeError(t *testing.T) {
 		t.Errorf("BedTemp = %v, want 60 (rest of the update applied)", got)
 	}
 }
+
+func TestMQTTClient_ModelDetectionBeforeGetVersion(t *testing.T) {
+	telemetry := []byte(`{"print":{"big_fan1_speed":"15","lights_report":[{"node":"chamber_light","mode":"on"}]}}`)
+
+	t.Run("P2S keeps N7 and 110C bed limit before get_version", func(t *testing.T) {
+		m := NewMQTTClient("h", "c", "22E00A12345678")
+		m.onMessage(nil, mq.Message{Payload: telemetry})
+
+		st := m.PrinterStatus()
+		if st.DeviceModel != "N7" {
+			t.Errorf("DeviceModel = %q, want N7", st.DeviceModel)
+		}
+		if st.BedTempLimit != 110 {
+			t.Errorf("BedTempLimit = %d, want 110", st.BedTempLimit)
+		}
+	})
+
+	t.Run("unknown serial is not mislabeled as C12 before get_version", func(t *testing.T) {
+		m := NewMQTTClient("h", "c", "ZZZ00A12345678")
+		m.onMessage(nil, mq.Message{Payload: telemetry})
+
+		st := m.PrinterStatus()
+		if st.DeviceModel != "" {
+			t.Errorf("DeviceModel = %q, want empty", st.DeviceModel)
+		}
+	})
+
+	t.Run("P1P promotes to C12 on enclosed fan/light telemetry", func(t *testing.T) {
+		m := NewMQTTClient("h", "c", "01S00A12345678")
+		m.onMessage(nil, mq.Message{Payload: telemetry})
+
+		st := m.PrinterStatus()
+		if st.DeviceModel != "C12" {
+			t.Errorf("DeviceModel = %q, want C12", st.DeviceModel)
+		}
+	})
+}

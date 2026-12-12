@@ -65,11 +65,17 @@ func (m *MQTTClient) SetConnectionHandlers(onConnect func(), onDisconnect func(e
 //   - accessCode: Printer access code (password).
 //   - serial: Printer serial number.
 func NewMQTTClient(hostname, accessCode, serial string) *MQTTClient {
+	status := &PrinterStatus{}
+	if model := InferModelFromSerial(serial); model != "" {
+		status.DeviceModel = model
+		status.BedTempLimit = getBedTempLimit(model)
+		status.NozzleTempLimit = getNozzleTempLimit(model)
+	}
 	client := &MQTTClient{
 		Hostname:    hostname,
 		AccessCode:  accessCode,
 		Serial:      serial,
-		status:      &PrinterStatus{},
+		status:      status,
 		subscribers: make(map[int64]chan *PrinterStatus),
 	}
 	// Initialize sequence with timestamp to avoid collisions on restart
@@ -255,7 +261,7 @@ func (m *MQTTClient) onMessage(_ *mq.Client, msg mq.Message) {
 		prevModel := m.status.DeviceModel
 
 		// Automatically promote C11 (P1-series base) to C12 (P1S) if Aux Fan, Chamber Fan, Chamber Temp, or Chamber Light telemetry is present
-		if (m.status.DeviceModel == "" || m.status.DeviceModel == "C11") &&
+		if m.status.DeviceModel == "C11" &&
 			(m.status.BigFan1Speed != "" || m.status.BigFan2Speed != "" || m.status.ChamberTemp > 0 || len(m.status.LightsReport) > 0) {
 			m.status.DeviceModel = "C12"
 			m.status.BedTempLimit = getBedTempLimit("C12")

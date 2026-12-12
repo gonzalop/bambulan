@@ -243,7 +243,7 @@ func (b *Bridge) Start(ctx context.Context) error {
 			}
 			// Promote C11 (P1-series base) to C12 (P1S) if Aux Fan, Chamber Fan, Chamber Temp, or Chamber Light telemetry is present
 			hasTelemetry := status.BigFan1Speed != "" || status.BigFan2Speed != "" || status.ChamberTemp > 0 || len(status.LightsReport) > 0 || status.NozzleTemp > 0 || status.BedTemp > 0
-			if (newModel == "" || newModel == "C11") && hasTelemetry {
+			if newModel == "C11" && hasTelemetry {
 				if status.BigFan1Speed != "" || status.BigFan2Speed != "" || status.ChamberTemp > 0 || len(status.LightsReport) > 0 {
 					newModel = "C12"
 				}
