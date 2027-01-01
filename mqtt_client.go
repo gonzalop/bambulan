@@ -238,7 +238,7 @@ func (m *MQTTClient) onConnect(client *mq.Client) {
 	}
 }
 
-func (m *MQTTClient) onMessage(_ *mq.Client, msg mq.Message) {
+func (m *MQTTClient) onMessage(_ context.Context, _ *mq.Client, msg mq.Message) {
 	var msgWrapper bambuMessage
 	if err := json.Unmarshal(msg.Payload, &msgWrapper); err != nil {
 		slog.Error("Error unmarshalling message wrapper", "error", err)

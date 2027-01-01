@@ -57,7 +57,7 @@ func TestOnMessageBroadcastsOnlyForPresentSections(t *testing.T) {
 			ch := make(chan *PrinterStatus, 10)
 			m.subscribers[0] = ch
 
-			m.onMessage(nil, mq.Message{Payload: []byte(tc.payload)})
+			m.onMessage(context.Background(), nil, mq.Message{Payload: []byte(tc.payload)})
 
 			if got := len(ch); got != tc.want {
 				t.Errorf("broadcasts = %d; want %d", got, tc.want)
@@ -75,7 +75,7 @@ func TestMQTTClient_StatusDataRace(_ *testing.T) {
 		go func() {
 			defer wg.Done()
 			payload := []byte(`{"print":{"gcode_state":"RUNNING","bed_temper":60.0,"lights_report":[{"node":"chamber_light","mode":"on"}]}}`)
-			client.onMessage(nil, mq.Message{Payload: payload})
+			client.onMessage(context.Background(), nil, mq.Message{Payload: payload})
 		}()
 		go func() {
 			defer wg.Done()
@@ -104,7 +104,7 @@ func TestMQTTClient_SubscribeBuffering(t *testing.T) {
 
 	// Broadcast multiple messages without immediately reading, ensuring no drops
 	for range 5 {
-		client.onMessage(nil, mq.Message{Payload: []byte(`{"print":{"mc_percent":10}}`)})
+		client.onMessage(context.Background(), nil, mq.Message{Payload: []byte(`{"print":{"mc_percent":10}}`)})
 	}
 
 	if len(sub.C) != 5 {
@@ -231,7 +231,7 @@ func TestOnMessageAppliesRestOnFieldTypeError(t *testing.T) {
 	ch := make(chan *PrinterStatus, 1)
 	m.subscribers[0] = ch
 
-	m.onMessage(nil, mq.Message{Payload: []byte(`{"print":{"nozzle_temper":"hot","bed_temper":60}}`)})
+	m.onMessage(context.Background(), nil, mq.Message{Payload: []byte(`{"print":{"nozzle_temper":"hot","bed_temper":60}}`)})
 
 	if len(ch) != 1 {
 		t.Fatal("no broadcast after a field type error")
@@ -246,7 +246,7 @@ func TestMQTTClient_ModelDetectionBeforeGetVersion(t *testing.T) {
 
 	t.Run("P2S keeps N7 and 110C bed limit before get_version", func(t *testing.T) {
 		m := NewMQTTClient("h", "c", "22E00A12345678")
-		m.onMessage(nil, mq.Message{Payload: telemetry})
+		m.onMessage(context.Background(), nil, mq.Message{Payload: telemetry})
 
 		st := m.PrinterStatus()
 		if st.DeviceModel != "N7" {
@@ -259,7 +259,7 @@ func TestMQTTClient_ModelDetectionBeforeGetVersion(t *testing.T) {
 
 	t.Run("unknown serial is not mislabeled as C12 before get_version", func(t *testing.T) {
 		m := NewMQTTClient("h", "c", "ZZZ00A12345678")
-		m.onMessage(nil, mq.Message{Payload: telemetry})
+		m.onMessage(context.Background(), nil, mq.Message{Payload: telemetry})
 
 		st := m.PrinterStatus()
 		if st.DeviceModel != "" {
@@ -269,7 +269,7 @@ func TestMQTTClient_ModelDetectionBeforeGetVersion(t *testing.T) {
 
 	t.Run("P1P promotes to C12 on enclosed fan/light telemetry", func(t *testing.T) {
 		m := NewMQTTClient("h", "c", "01S00A12345678")
-		m.onMessage(nil, mq.Message{Payload: telemetry})
+		m.onMessage(context.Background(), nil, mq.Message{Payload: telemetry})
 
 		st := m.PrinterStatus()
 		if st.DeviceModel != "C12" {

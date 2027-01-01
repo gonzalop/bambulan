@@ -381,7 +381,7 @@ func (b *Bridge) setupSubscriptions(ctx context.Context) error {
 	tag := b.tag()
 	slog.Debug("Setting up Home Assistant command subscriptions", "tag", tag)
 
-	subscribe := func(entity string, cb func(*mq.Client, mq.Message)) error {
+	subscribe := func(entity string, cb mq.MessageHandler) error {
 		topic := fmt.Sprintf("%s/%s/%s/set", b.prefix, tag, entity)
 		slog.Debug("Subscribing to HA topic", "topic", topic)
 		token := b.ha.Subscribe(ctx, topic, 0, cb)
@@ -391,43 +391,43 @@ func (b *Bridge) setupSubscriptions(ctx context.Context) error {
 		return token.Error()
 	}
 
-	if err := subscribe("chamber_light", func(_ *mq.Client, msg mq.Message) {
+	if err := subscribe("chamber_light", func(_ context.Context, _ *mq.Client, msg mq.Message) {
 		b.handleLightCommand(tag, msg)
 	}); err != nil {
 		return err
 	}
 
-	_ = subscribe("pause_print", func(_ *mq.Client, _ mq.Message) {
+	_ = subscribe("pause_print", func(_ context.Context, _ *mq.Client, _ mq.Message) {
 		slog.Debug("HA Command received: Pause Print")
 		_, _ = b.bambu.MQTT.PausePrint(context.Background())
 	})
-	_ = subscribe("resume_print", func(_ *mq.Client, _ mq.Message) {
+	_ = subscribe("resume_print", func(_ context.Context, _ *mq.Client, _ mq.Message) {
 		slog.Debug("HA Command received: Resume Print")
 		_, _ = b.bambu.MQTT.ResumePrint(context.Background())
 	})
-	_ = subscribe("stop_print", func(_ *mq.Client, _ mq.Message) {
+	_ = subscribe("stop_print", func(_ context.Context, _ *mq.Client, _ mq.Message) {
 		slog.Debug("HA Command received: Stop Print")
 		_, _ = b.bambu.MQTT.StopPrint(context.Background())
 	})
-	_ = subscribe("refresh_files", func(_ *mq.Client, _ mq.Message) {
+	_ = subscribe("refresh_files", func(_ context.Context, _ *mq.Client, _ mq.Message) {
 		slog.Debug("HA Command received: Refresh Files")
 		_ = b.syncFiles(ctx)
 	})
-	_ = subscribe("camera_streaming", func(_ *mq.Client, msg mq.Message) {
+	_ = subscribe("camera_streaming", func(_ context.Context, _ *mq.Client, msg mq.Message) {
 		on := strings.ToUpper(string(msg.Payload)) == "ON"
 		slog.Debug("HA Command received: Camera Enable", "on", on)
 		b.cameraEnabled.Store(on)
 		b.publishCameraState(ctx)
 	})
-	_ = subscribe("speed_profile", func(_ *mq.Client, msg mq.Message) {
+	_ = subscribe("speed_profile", func(_ context.Context, _ *mq.Client, msg mq.Message) {
 		b.handleSpeedCommand(msg)
 	})
-	_ = subscribe("print_file", func(_ *mq.Client, msg mq.Message) {
+	_ = subscribe("print_file", func(_ context.Context, _ *mq.Client, msg mq.Message) {
 		b.handlePrintFileCommand(msg)
 	})
 
 	for _, target := range []string{"target_nozzle_temperature", "target_bed_temperature", "target_chamber_temperature"} {
-		_ = subscribe(target, func(_ *mq.Client, msg mq.Message) {
+		_ = subscribe(target, func(_ context.Context, _ *mq.Client, msg mq.Message) {
 			b.handleTempCommand(target, msg)
 		})
 	}
@@ -440,7 +440,7 @@ func (b *Bridge) setupSubscriptions(ctx context.Context) error {
 		{"aux_fan", "aux"},
 		{"chamber_fan", "chamber"},
 	} {
-		_ = subscribe(fan.entity, func(_ *mq.Client, msg mq.Message) {
+		_ = subscribe(fan.entity, func(_ context.Context, _ *mq.Client, msg mq.Message) {
 			b.handleFanCommand(fan.name, msg)
 		})
 	}
